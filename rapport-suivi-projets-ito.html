@@ -3,340 +3,641 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Rapport de suivi des projets et demandes IT Operations – DSI">
 <title>Rapport de suivi des projets et demandes IT Operations</title>
 <!--
-  Rapport de suivi des projets et demandes IT Operations
-  -------------------------------------------------------
-  Fichier autonome : HTML + CSS + JavaScript vanilla, aucune dépendance.
-  Ouvrir directement dans Edge ou Chrome.
+  ============================================================================
+  RAPPORT DE SUIVI DES PROJETS ET DEMANDES IT OPERATIONS — v2
+  ============================================================================
+  Fichier autonome : HTML5 + CSS3 + JavaScript vanilla. Aucune dépendance,
+  aucun serveur. S'ouvre directement dans Microsoft Edge ou Google Chrome.
 
-  Maintenance :
-  - Les données de départ sont dans le tableau DEFAULT_SUBJECTS (section JS « 2. Données »).
-  - Les modifications faites dans l'interface sont enregistrées dans le navigateur
-    (localStorage). Utiliser « Données > Exporter » pour les sauvegarder en JSON
-    et « Importer » pour les recharger sur un autre poste.
-  - Renseigner JIRA_BASE_URL / SNOW_BASE_URL pour que les références courtes
-    (ex. PJTCLOUD-994, RITM0012345) deviennent des liens cliquables.
+  STRUCTURE DU FICHIER
+    CSS  1. Thème (variables)      5. Barre d'outils
+         2. Base                   6. Cartes sujets (1 sujet = 1 ligne)
+         3. En-tête                7. Vue détaillée, jalons
+         4. Indicateurs + synthèse 8. Modale, notifications, responsive, impression
+    JS   1. Configuration          5. Rendu
+         2. Données de départ      6. Interactions
+         3. État / persistance     7. Export / import
+         4. Utilitaires            8. Formulaire, démarrage
+
+  MAINTENANCE
+    - Les données de départ se trouvent dans DEFAULT_SUBJECTS (JS §2).
+    - Les modifications faites dans l'interface sont stockées dans le
+      navigateur (localStorage). « Données > Exporter » produit un JSON à
+      conserver ou à partager ; « Importer » le recharge sur un autre poste.
+    - Renseigner JIRA_BASE_URL / SNOW_BASE_URL (JS §1) pour que les
+      références courtes (PJTCLOUD-994, RITM0012345…) deviennent des liens.
+  ============================================================================
 -->
 <style>
-/* =========================================================
-   1. Variables de thème
-   ========================================================= */
+/* ==========================================================================
+   CSS 1. THÈME
+   ========================================================================== */
 :root{
-  --bg:#f3f5f8;
-  --card:#ffffff;
-  --line:#e2e7ee;
-  --line-strong:#cfd7e2;
-  --ink:#1d2939;
+  /* Neutres */
+  --bg:#f4f6f9;
+  --surface:#ffffff;
+  --surface-2:#f9fafb;
+  --line:#e4e8ee;
+  --line-2:#d0d7e1;
+  --ink:#101828;
+  --ink-2:#344054;
   --muted:#667085;
-  --navy:#14284b;
-  --navy-2:#1f3a68;
-  --navy-soft:#eef2f8;
+  --faint:#98a2b3;
 
-  /* Statuts : teintes discrètes (texte foncé / fond pâle / barre) */
-  --s-todo:#5f6b7a;     --s-todo-bg:#eef0f3;   --s-todo-bar:#98a2b3;
-  --s-progress:#1f5fae; --s-progress-bg:#e8f0fb;--s-progress-bar:#3b7dd8;
-  --s-done:#18794e;     --s-done-bg:#e6f4ec;   --s-done-bar:#32a06b;
-  --s-blocked:#b42318;  --s-blocked-bg:#fdecea;--s-blocked-bar:#d9483b;
-  --s-waiting:#a15c07;  --s-waiting-bg:#fdf1e1;--s-waiting-bar:#e0912f;
+  /* Marque : bleu foncé */
+  --navy-900:#0f2142;
+  --navy-800:#14284b;
+  --navy-700:#1e3a6b;
+  --navy-100:#e9eef7;
+  --navy-50:#f3f6fb;
 
-  --radius:10px;
-  --shadow:0 1px 2px rgba(16,24,40,.04),0 1px 3px rgba(16,24,40,.06);
-  --shadow-hover:0 4px 14px rgba(16,24,40,.08);
-  --font:"Segoe UI",-apple-system,BlinkMacSystemFont,"Inter",Roboto,"Helvetica Neue",Arial,sans-serif;
+  /* Statuts : texte / fond / accent */
+  --todo:#475467;     --todo-bg:#f2f4f7;     --todo-ac:#98a2b3;
+  --prog:#1849a9;     --prog-bg:#eaf1fd;     --prog-ac:#2e6fd6;
+  --done:#067647;     --done-bg:#e7f6ee;     --done-ac:#22a06b;
+  --block:#b42318;    --block-bg:#fdeceb;    --block-ac:#e04f43;
+  --wait:#a14b05;     --wait-bg:#fef3e2;     --wait-ac:#e8912d;
+
+  /* Formes */
+  --r-sm:6px; --r:10px; --r-lg:14px;
+  --sh-1:0 1px 2px rgba(16,24,40,.05);
+  --sh-2:0 1px 3px rgba(16,24,40,.08),0 1px 2px rgba(16,24,40,.04);
+  --sh-3:0 8px 24px -6px rgba(16,24,40,.12),0 2px 6px rgba(16,24,40,.05);
+  --sh-pop:0 20px 48px -12px rgba(16,24,40,.28);
+
+  --font:"Segoe UI Variable Text","Segoe UI",-apple-system,BlinkMacSystemFont,"Inter",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --ease:cubic-bezier(.2,.7,.2,1);
 }
 
-/* =========================================================
-   2. Base
-   ========================================================= */
-*{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 var(--font)}
+/* ==========================================================================
+   CSS 2. BASE
+   ========================================================================== */
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 var(--font);-webkit-font-smoothing:antialiased}
 button,input,select,textarea{font:inherit;color:inherit}
-a{color:inherit}
-.container{max-width:1180px;margin:0 auto;padding:0 28px}
-.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-svg.ico{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+h1,h2,h3,p{margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 32px}
+.sr-only{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.ico{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ico.sm{width:14px;height:14px}
+:focus-visible{outline:2px solid var(--navy-700);outline-offset:2px;border-radius:6px}
+.skip{position:absolute;left:16px;top:-60px;background:var(--navy-800);color:#fff;padding:8px 14px;border-radius:8px;z-index:100;text-decoration:none}
+.skip:focus{top:12px}
 
-/* =========================================================
-   3. En-tête
-   ========================================================= */
-.header{background:var(--card);border-bottom:1px solid var(--line)}
-.header .container{display:flex;align-items:flex-start;justify-content:space-between;gap:24px;padding-top:28px;padding-bottom:24px;flex-wrap:wrap}
-.eyebrow{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--navy-2);margin-bottom:6px}
-h1{margin:0;font-size:24px;line-height:1.25;color:var(--navy);letter-spacing:-.01em}
-.subtitle{margin:6px 0 0;color:var(--muted)}
-.updated{display:inline-flex;align-items:center;gap:6px;margin-top:12px;font-size:12.5px;color:var(--muted)}
-.updated strong{color:var(--ink);font-weight:600}
-.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+/* Boutons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:38px;padding:0 14px;border-radius:9px;border:1px solid var(--line-2);background:var(--surface);color:var(--ink-2);cursor:pointer;font-size:13.5px;font-weight:600;white-space:nowrap;box-shadow:var(--sh-1);transition:background .15s,border-color .15s,color .15s,box-shadow .15s}
+.btn:hover{background:var(--surface-2);border-color:#b8c2cf;color:var(--ink)}
+.btn.primary{background:var(--navy-800);border-color:var(--navy-800);color:#fff}
+.btn.primary:hover{background:var(--navy-700);border-color:var(--navy-700)}
+.btn.ghost{background:transparent;border-color:transparent;box-shadow:none}
+.btn.ghost:hover{background:var(--navy-50)}
+.btn.danger{color:var(--block)}
+.btn.danger:hover{background:var(--block-bg)}
+.btn.sm{height:32px;padding:0 11px;font-size:13px}
+.btn.icon{width:38px;padding:0}
 
-.btn{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 14px;border-radius:8px;border:1px solid var(--line-strong);background:var(--card);cursor:pointer;font-size:13px;font-weight:600;transition:background .15s,border-color .15s,box-shadow .15s;white-space:nowrap;text-decoration:none}
-.btn:hover{background:#f8fafc;border-color:#b9c3d0}
-.btn:focus-visible,.card-head:focus-visible,.kpi:focus-visible{outline:2px solid var(--navy-2);outline-offset:2px}
-.btn.primary{background:var(--navy);border-color:var(--navy);color:#fff}
-.btn.primary:hover{background:var(--navy-2)}
-.btn.ghost{border-color:transparent;background:transparent}
-.btn.ghost:hover{background:var(--navy-soft)}
-.btn.danger{color:var(--s-blocked)}
-.btn.sm{height:30px;padding:0 10px;font-size:12.5px}
-.btn[aria-disabled="true"]{opacity:.45;pointer-events:none}
+/* ==========================================================================
+   CSS 3. EN-TÊTE
+   ========================================================================== */
+.topbar{height:4px;background:linear-gradient(90deg,var(--navy-900),var(--navy-700))}
+.header{background:var(--surface);border-bottom:1px solid var(--line)}
+.header .wrap{display:flex;justify-content:space-between;align-items:center;gap:24px;padding-top:26px;padding-bottom:26px;flex-wrap:wrap}
+.brand{display:flex;gap:16px;align-items:center;min-width:0}
+.logo{width:46px;height:46px;border-radius:12px;background:var(--navy-800);color:#fff;display:grid;place-items:center;flex:none;box-shadow:0 4px 12px -2px rgba(20,40,75,.35)}
+.logo .ico{width:22px;height:22px;stroke-width:1.7}
+.eyebrow{font-size:11.5px;font-weight:700;letter-spacing:.11em;text-transform:uppercase;color:var(--navy-700)}
+h1{font-size:23px;line-height:1.25;font-weight:700;color:var(--navy-900);letter-spacing:-.015em;margin-top:2px}
+.subtitle{color:var(--muted);margin-top:3px}
+.header-side{display:flex;flex-direction:column;align-items:flex-end;gap:12px}
+.updated{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted)}
+.updated strong{color:var(--ink-2);font-weight:600}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
 
-/* Menu déroulant Données */
+/* Menu déroulant « Données » */
 .menu{position:relative}
-.menu-list{position:absolute;right:0;top:42px;min-width:210px;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(16,24,40,.12);padding:6px;display:none;z-index:20}
-.menu.open .menu-list{display:block;animation:fade .15s ease}
-.menu-list button{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;padding:9px 10px;border-radius:6px;text-align:left;cursor:pointer;font-size:13px}
-.menu-list button:hover{background:var(--navy-soft)}
-.menu-list hr{border:0;border-top:1px solid var(--line);margin:6px 4px}
+.menu-list{position:absolute;right:0;top:calc(100% + 6px);min-width:250px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--sh-pop);padding:6px;z-index:30;opacity:0;transform:translateY(-4px);pointer-events:none;visibility:hidden;transition:opacity .15s,transform .15s,visibility .15s}
+.menu.open .menu-list{opacity:1;transform:none;pointer-events:auto;visibility:visible}
+.menu-item{display:flex;gap:10px;width:100%;border:0;background:none;padding:9px 10px;border-radius:8px;text-align:left;cursor:pointer;align-items:flex-start}
+.menu-item:hover,.menu-item:focus-visible{background:var(--navy-50)}
+.menu-item .ico{margin-top:2px;color:var(--navy-700)}
+.menu-item b{display:block;font-size:13.5px;font-weight:600;color:var(--ink)}
+.menu-item span{display:block;font-size:12px;color:var(--muted)}
+.menu-sep{height:1px;background:var(--line);margin:6px 4px}
 
-/* =========================================================
-   4. Indicateurs
-   ========================================================= */
-.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin:26px 0 8px}
-.kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow);cursor:pointer;text-align:left;transition:border-color .15s,box-shadow .15s,transform .15s;position:relative;overflow:hidden}
-.kpi::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--k,var(--navy))}
-.kpi:hover{box-shadow:var(--shadow-hover);transform:translateY(-1px)}
-.kpi.active{border-color:var(--k,var(--navy));box-shadow:0 0 0 1px var(--k,var(--navy))}
-.kpi-label{font-size:12.5px;color:var(--muted);font-weight:600}
-.kpi-value{font-size:28px;font-weight:700;color:var(--navy);line-height:1.15;margin-top:4px;font-variant-numeric:tabular-nums}
-.filter-note{min-height:22px;font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:8px}
-.filter-note button{border:0;background:none;color:var(--navy-2);font-weight:600;cursor:pointer;padding:0;text-decoration:underline}
+/* ==========================================================================
+   CSS 4. INDICATEURS ET SYNTHÈSE
+   ========================================================================== */
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin-top:28px}
+.kpi{position:relative;display:flex;gap:14px;align-items:center;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;box-shadow:var(--sh-2);cursor:pointer;transition:border-color .15s,box-shadow .2s,transform .2s var(--ease)}
+.kpi:hover{box-shadow:var(--sh-3);transform:translateY(-1px)}
+.kpi[aria-pressed="true"]{border-color:var(--k);box-shadow:0 0 0 1px var(--k),var(--sh-2)}
+.kpi-ico{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;background:var(--kbg);color:var(--k);flex:none}
+.kpi-ico .ico{width:19px;height:19px}
+.kpi-label{display:block;font-size:12.5px;font-weight:600;color:var(--muted);line-height:1.3}
+.kpi-value{display:block;font-size:26px;font-weight:700;color:var(--navy-900);line-height:1.1;font-variant-numeric:tabular-nums;margin-top:2px}
+.kpi-value small{font-size:12.5px;font-weight:600;color:var(--faint);margin-left:5px}
 
-/* =========================================================
-   5. Sections et cartes horizontales (UN PROJET = UNE LIGNE)
-   ========================================================= */
-.section{margin:22px 0 34px}
-.section-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--line)}
-.section-head h2{margin:0;font-size:17px;color:var(--navy);display:flex;align-items:center;gap:10px}
-.count{font-size:12px;font-weight:600;color:var(--muted);background:var(--navy-soft);border-radius:999px;padding:2px 9px}
-.section-desc{margin:0;color:var(--muted);font-size:13px}
-.list{display:flex;flex-direction:column;gap:12px} /* une seule colonne, toujours */
-.empty{background:var(--card);border:1px dashed var(--line-strong);border-radius:var(--radius);padding:22px;text-align:center;color:var(--muted)}
+.overview{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:14px;margin-top:14px}
+.overview>*{min-width:0}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh-2);padding:18px 20px}
+.panel-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:14px}
+.panel-title{font-size:13.5px;font-weight:700;color:var(--navy-900);display:flex;align-items:center;gap:8px}
+.panel-sub{font-size:12px;color:var(--muted)}
 
-.card{width:100%;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);transition:box-shadow .2s,border-color .2s;position:relative}
-.card::before{content:"";position:absolute;left:-1px;top:-1px;bottom:-1px;width:4px;border-radius:var(--radius) 0 0 var(--radius);background:var(--bar)}
-.card:hover{box-shadow:var(--shadow-hover)}
-.card.open{border-color:var(--line-strong)}
+/* Répartition + avancement moyen */
+.health{display:flex;gap:26px;align-items:center}
+.ring{position:relative;width:108px;height:108px;flex:none}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:10}
+.ring .bg{stroke:#edf0f4}
+.ring .fg{stroke:var(--navy-700);stroke-linecap:round;transition:stroke-dashoffset 1s var(--ease)}
+.ring-val{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.ring-val b{font-size:23px;font-weight:700;color:var(--navy-900);line-height:1;font-variant-numeric:tabular-nums}
+.ring-val span{font-size:11px;color:var(--muted);margin-top:3px;line-height:1.25}
+.dist{flex:1;min-width:0}
+.stack{display:flex;height:12px;border-radius:999px;overflow:hidden;background:#edf0f4;gap:2px}
+.stack span{display:block;height:100%;background:var(--ac)}
+.legend{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px 16px;margin-top:14px}
+.legend-item{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--ink-2)}
+.legend-item i{width:9px;height:9px;border-radius:3px;background:var(--ac);flex:none}
+.legend-item b{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--ink)}
+.cat-split{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:14px;padding-top:12px;border-top:1px dashed var(--line);font-size:12.5px;color:var(--muted)}
+.cat-split b{color:var(--ink);font-weight:650}
 
-/* Ligne principale : titre+description | statut | progression | prochaine étape | liens | chevron */
-.card-head{display:grid;grid-template-columns:minmax(230px,2.1fr) 118px minmax(150px,1.1fr) minmax(190px,1.6fr) 128px 28px;align-items:center;gap:22px;padding:18px 20px 18px 24px;cursor:pointer;border-radius:var(--radius)}
-.title{font-size:15px;font-weight:650;color:var(--navy);margin:0;line-height:1.3}
-.desc{margin:3px 0 0;font-size:13px;color:var(--muted);line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.col-label{display:block;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#98a2b3;margin-bottom:5px}
+/* Points d'attention */
+.attn{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;max-height:176px;overflow:auto}
+.attn-item{display:flex;gap:10px;align-items:center;width:100%;text-align:left;border:1px solid var(--line);background:var(--surface-2);border-radius:8px;padding:8px 10px;cursor:pointer;transition:background .15s,border-color .15s}
+.attn-item:hover{background:#fff;border-color:var(--line-2)}
+.attn-item .dot{width:8px;height:8px;border-radius:50%;background:var(--ac);flex:none}
+.attn-item .txt{min-width:0;flex:1}
+.attn-item .t{display:block;font-size:13px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.attn-item .r{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.attn-ok{display:flex;align-items:center;gap:10px;padding:14px;border-radius:8px;background:var(--done-bg);color:var(--done);font-size:13px;font-weight:600}
 
-.badge{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;color:var(--fg);background:var(--bgc);white-space:nowrap}
-.badge::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--bar)}
+/* ==========================================================================
+   CSS 5. BARRE D'OUTILS
+   ========================================================================== */
+.toolbar{position:sticky;top:0;z-index:20;margin-top:22px;padding:12px 0;background:rgba(244,246,249,.92);backdrop-filter:saturate(1.4) blur(8px);-webkit-backdrop-filter:saturate(1.4) blur(8px)}
+.toolbar-in{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.search{position:relative;flex:1 1 240px;max-width:330px}
+.search .ico{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--faint)}
+.search input{width:100%;height:38px;border:1px solid var(--line-2);border-radius:9px;padding:0 12px 0 36px;background:var(--surface);box-shadow:var(--sh-1);outline:none;transition:border-color .15s,box-shadow .15s}
+.search input:focus{border-color:var(--navy-700);box-shadow:0 0 0 3px rgba(30,58,107,.12)}
+.seg{display:inline-flex;background:var(--surface);border:1px solid var(--line-2);border-radius:9px;padding:3px;box-shadow:var(--sh-1);gap:2px;flex-wrap:wrap}
+.seg button{border:0;background:none;height:30px;padding:0 11px;border-radius:7px;font-size:12.5px;font-weight:600;color:var(--muted);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.seg button:hover{color:var(--ink)}
+.seg button[aria-pressed="true"]{background:var(--navy-800);color:#fff}
+.seg button i{width:7px;height:7px;border-radius:50%;background:var(--ac)}
+.select{height:38px;border:1px solid var(--line-2);border-radius:9px;padding:0 32px 0 12px;background:var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23667085' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 11px center;appearance:none;-webkit-appearance:none;font-size:13px;font-weight:600;color:var(--ink-2);box-shadow:var(--sh-1);cursor:pointer}
+.toolbar .spacer{flex:1}
+
+/* ==========================================================================
+   CSS 6. SECTIONS ET CARTES — UN SUJET = UNE LIGNE = UNE CARTE HORIZONTALE
+   ========================================================================== */
+.section{margin:16px 0 34px}
+.section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:12px}
+.section-title{display:flex;align-items:center;gap:12px}
+.section-title .sico{width:34px;height:34px;border-radius:9px;background:var(--navy-100);color:var(--navy-800);display:grid;place-items:center;flex:none}
+.section-title h2{font-size:17px;font-weight:700;color:var(--navy-900);display:flex;align-items:center;gap:8px}
+.section-title p{font-size:12.5px;color:var(--muted)}
+.count{font-size:12px;font-weight:700;color:var(--navy-700);background:var(--navy-100);border-radius:999px;padding:1px 9px;font-variant-numeric:tabular-nums}
+.section-avg{font-size:12.5px;color:var(--muted);white-space:nowrap}
+.section-avg b{color:var(--ink);font-weight:650}
+
+.list{display:flex;flex-direction:column;gap:12px}     /* une seule colonne, toujours */
+.empty{display:flex;flex-direction:column;align-items:center;gap:8px;background:var(--surface);border:1px dashed var(--line-2);border-radius:var(--r);padding:26px;text-align:center;color:var(--muted);font-size:13px}
+.empty .ico{width:22px;height:22px;color:var(--faint)}
+
+.card{position:relative;width:100%;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh-2);transition:box-shadow .2s,border-color .2s;animation:in .35s var(--ease) both}
+.card::before{content:"";position:absolute;left:-1px;top:-1px;bottom:-1px;width:4px;border-radius:var(--r) 0 0 var(--r);background:var(--ac)}
+.card:hover{box-shadow:var(--sh-3)}
+.card.open{border-color:var(--line-2);box-shadow:var(--sh-3)}
+.card.flash{animation:flash 1.4s var(--ease)}
+
+.card-head{display:grid;grid-template-columns:minmax(260px,2.2fr) 124px minmax(150px,1.05fr) minmax(200px,1.55fr) 126px 30px;align-items:center;gap:24px;padding:18px 20px 18px 26px;cursor:pointer;border-radius:var(--r)}
+.col-label{display:block;font-size:10.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--faint);margin-bottom:6px}
+
+.title{font-size:15px;font-weight:650;color:var(--navy-900);line-height:1.3}
+.desc{margin-top:3px;font-size:13px;color:var(--muted);line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.facts{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-top:9px;font-size:12px;color:var(--muted)}
+.fact{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.fact .ico{width:13px;height:13px;color:var(--faint)}
+.fact.late{color:var(--block);font-weight:600}
+.fact.late .ico{color:var(--block)}
+.prio{display:inline-flex;align-items:center;font-size:10.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:1px 7px;border-radius:5px;border:1px solid var(--line);color:var(--muted);background:var(--surface-2)}
+.prio.haute{color:var(--block);border-color:#f6cfcb;background:#fff6f5}
+.prio.moyenne{color:var(--wait);border-color:#f5dcbc;background:#fffaf2}
+
+.badge{display:inline-flex;align-items:center;gap:7px;padding:4px 10px;border-radius:999px;font-size:12.5px;font-weight:600;color:var(--fg);background:var(--bgc);white-space:nowrap}
+.badge::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--ac)}
 
 .progress{display:flex;align-items:center;gap:10px}
-.track{flex:1;height:7px;border-radius:999px;background:#edf0f4;overflow:hidden}
-.fill{height:100%;border-radius:999px;background:var(--bar);width:0;transition:width .7s cubic-bezier(.2,.7,.2,1)}
-.pct{font-size:13px;font-weight:650;color:var(--ink);min-width:38px;text-align:right;font-variant-numeric:tabular-nums}
+.track{flex:1;height:8px;border-radius:999px;background:#edf0f4;overflow:hidden}
+.fill{height:100%;border-radius:999px;background:var(--ac);width:0;transition:width .9s var(--ease)}
+.pct{font-size:13.5px;font-weight:700;color:var(--ink);min-width:40px;text-align:right;font-variant-numeric:tabular-nums}
 
-.next{font-size:13px;color:var(--ink);line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.next{font-size:13px;color:var(--ink-2);line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+
 .links{display:flex;gap:6px}
-.chip{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 10px;border:1px solid var(--line);border-radius:7px;font-size:12px;font-weight:600;color:var(--navy-2);background:#fff;text-decoration:none;transition:background .15s,border-color .15s}
-.chip:hover{background:var(--navy-soft);border-color:var(--line-strong)}
-.chip.off{color:#b4bcc8;border-style:dashed;cursor:default}
-.chip.off:hover{background:#fff;border-color:var(--line)}
-.chev{width:28px;height:28px;border-radius:7px;display:grid;place-items:center;color:var(--muted);transition:transform .25s,background .15s}
-.card-head:hover .chev{background:var(--navy-soft)}
+.chip{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 9px;border:1px solid var(--line);border-radius:7px;font-size:12px;font-weight:650;color:var(--navy-700);background:#fff;text-decoration:none;transition:background .15s,border-color .15s}
+a.chip:hover{background:var(--navy-50);border-color:var(--line-2)}
+.chip.ref{color:var(--ink-2)}
+.chip.off{color:#c0c7d2;border-style:dashed;background:transparent}
+.chev{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;color:var(--muted);transition:transform .3s var(--ease),background .15s}
+.card-head:hover .chev{background:var(--navy-50);color:var(--navy-800)}
 .card.open .chev{transform:rotate(180deg)}
 
 /* Couleurs par statut */
-[data-status="todo"]    {--fg:var(--s-todo);    --bgc:var(--s-todo-bg);    --bar:var(--s-todo-bar)}
-[data-status="progress"]{--fg:var(--s-progress);--bgc:var(--s-progress-bg);--bar:var(--s-progress-bar)}
-[data-status="done"]    {--fg:var(--s-done);    --bgc:var(--s-done-bg);    --bar:var(--s-done-bar)}
-[data-status="blocked"] {--fg:var(--s-blocked); --bgc:var(--s-blocked-bg); --bar:var(--s-blocked-bar)}
-[data-status="waiting"] {--fg:var(--s-waiting); --bgc:var(--s-waiting-bg); --bar:var(--s-waiting-bar)}
+[data-status="todo"]    {--fg:var(--todo); --bgc:var(--todo-bg); --ac:var(--todo-ac)}
+[data-status="progress"]{--fg:var(--prog); --bgc:var(--prog-bg); --ac:var(--prog-ac)}
+[data-status="done"]    {--fg:var(--done); --bgc:var(--done-bg); --ac:var(--done-ac)}
+[data-status="blocked"] {--fg:var(--block);--bgc:var(--block-bg);--ac:var(--block-ac)}
+[data-status="waiting"] {--fg:var(--wait); --bgc:var(--wait-bg); --ac:var(--wait-ac)}
 
-/* Vue détaillée (dépliée) */
-.detail{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s ease}
+/* ==========================================================================
+   CSS 7. VUE DÉTAILLÉE
+   ========================================================================== */
+.detail{display:grid;grid-template-rows:0fr;transition:grid-template-rows .35s var(--ease)}
 .card.open .detail{grid-template-rows:1fr}
-.detail-inner{overflow:hidden}
-.detail-body{border-top:1px solid var(--line);margin:0 20px 0 24px;padding:20px 0 18px}
-.meta{display:flex;flex-wrap:wrap;gap:8px 28px;margin-bottom:18px;font-size:13px}
-.meta div{color:var(--muted)}
-.meta strong{color:var(--ink);font-weight:600}
-.blocks{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-.block{background:#fafbfc;border:1px solid var(--line);border-radius:8px;padding:14px 16px}
-.block h3{margin:0 0 8px;font-size:12.5px;font-weight:700;color:var(--navy);display:flex;align-items:center;gap:7px}
-.block ul{margin:0;padding-left:18px}
-.block li{margin:3px 0;font-size:13px}
-.block .none{color:#98a2b3;font-size:13px;margin:0}
-.block.alert{background:#fffaf7;border-color:#f4d9cf}
-.block.alert h3{color:var(--s-blocked)}
-.context{margin:0 0 16px;font-size:13.5px;color:var(--ink);max-width:900px}
-.detail-actions{display:flex;justify-content:flex-end;gap:6px;margin-top:14px}
+.detail-in{overflow:hidden;min-height:0}
+.detail-body{margin:0 20px 0 26px;padding:20px 0 18px;border-top:1px solid var(--line)}
 
-/* Point d'attention sur la carte fermée */
-.flag{display:inline-flex;align-items:center;gap:4px;margin-left:8px;font-size:11px;font-weight:700;color:var(--s-blocked);vertical-align:middle}
+.d-top{display:grid;grid-template-columns:1.4fr 1fr;gap:28px;margin-bottom:22px}
+.d-label{font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--faint);margin-bottom:7px}
+.context{font-size:13.5px;color:var(--ink-2);line-height:1.6}
+.props{display:grid;grid-template-columns:auto 1fr;gap:7px 16px;font-size:13px;margin:0}
+.props dt{color:var(--muted)}
+.props dd{margin:0;color:var(--ink);font-weight:600;overflow-wrap:anywhere}
 
-/* =========================================================
-   6. Fenêtre modale (ajout / modification)
-   ========================================================= */
-.modal{position:fixed;inset:0;background:rgba(15,23,42,.42);display:none;align-items:flex-start;justify-content:center;padding:40px 16px;z-index:50;overflow:auto}
-.modal.open{display:flex;animation:fade .18s ease}
-.dialog{background:#fff;border-radius:14px;width:100%;max-width:760px;box-shadow:0 24px 60px rgba(15,23,42,.25);animation:rise .22s ease}
-.dialog-head{display:flex;justify-content:space-between;align-items:center;padding:18px 22px;border-bottom:1px solid var(--line)}
-.dialog-head h2{margin:0;font-size:17px;color:var(--navy)}
-.dialog-body{padding:18px 22px;display:grid;grid-template-columns:1fr 1fr;gap:14px 16px}
-.dialog-foot{display:flex;justify-content:flex-end;gap:8px;padding:14px 22px;border-top:1px solid var(--line);background:#fafbfc;border-radius:0 0 14px 14px}
-.field{display:flex;flex-direction:column;gap:5px}
+/* Jalons (frise) */
+.miles{margin-bottom:22px}
+.mile-track{display:flex;align-items:flex-start;overflow-x:auto;padding:4px 2px 2px}
+.mile{flex:1 1 0;min-width:118px;position:relative;text-align:center;padding:0 6px}
+.mile::before{content:"";position:absolute;top:10px;left:-50%;width:100%;height:2px;background:var(--line-2)}
+.mile:first-child::before{display:none}
+.mile.done::before,.mile.current::before{background:var(--ac)}
+.mile-dot{position:relative;z-index:1;width:22px;height:22px;border-radius:50%;margin:0 auto;display:grid;place-items:center;background:#fff;border:2px solid var(--line-2);color:#fff}
+.mile.done .mile-dot{background:var(--ac);border-color:var(--ac)}
+.mile.current .mile-dot{border-color:var(--ac);box-shadow:0 0 0 4px var(--bgc)}
+.mile.current .mile-dot::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--ac)}
+.mile-dot .ico{width:12px;height:12px;stroke-width:2.8}
+.mile-name{margin-top:8px;font-size:12.5px;font-weight:600;color:var(--ink);line-height:1.3}
+.mile.todo .mile-name{color:var(--muted);font-weight:500}
+.mile-date{font-size:11.5px;color:var(--faint);margin-top:2px}
+
+.blocks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.block{background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px}
+.block h3{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--navy-900);margin-bottom:8px}
+.block h3 .bi{width:24px;height:24px;border-radius:7px;display:grid;place-items:center;background:var(--navy-100);color:var(--navy-800)}
+.block h3 .bi .ico{width:13px;height:13px;stroke-width:2.2}
+.block h3 .n{margin-left:auto;font-size:11.5px;color:var(--faint);font-weight:600}
+.block ul{margin:0;padding:0;list-style:none}
+.block li{position:relative;padding:4px 0 4px 16px;font-size:13px;color:var(--ink-2);line-height:1.45}
+.block li::before{content:"";position:absolute;left:3px;top:11px;width:5px;height:5px;border-radius:50%;background:var(--faint)}
+.block.ok h3 .bi{background:var(--done-bg);color:var(--done)}
+.block.ok li::before{background:var(--done-ac)}
+.block.alert{background:#fff8f7;border-color:#f6d5d1}
+.block.alert h3{color:var(--block)}
+.block.alert h3 .bi{background:var(--block-bg);color:var(--block)}
+.block.alert li::before{background:var(--block-ac)}
+.none{font-size:13px;color:var(--faint)}
+
+.d-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:16px;flex-wrap:wrap}
+.d-stamp{font-size:12px;color:var(--faint)}
+.d-actions{display:flex;gap:6px;margin-left:auto}
+
+/* ==========================================================================
+   CSS 8. MODALE, NOTIFICATIONS, PIED DE PAGE
+   ========================================================================== */
+.modal{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-start;justify-content:center;padding:40px 16px;overflow:auto;background:rgba(15,23,42,.45);opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s}
+.modal.open{opacity:1;visibility:visible}
+.dialog{width:100%;max-width:820px;background:#fff;border-radius:var(--r-lg);box-shadow:var(--sh-pop);transform:translateY(12px);transition:transform .25s var(--ease)}
+.modal.open .dialog{transform:none}
+.dialog-head{display:flex;justify-content:space-between;align-items:center;padding:18px 24px;border-bottom:1px solid var(--line)}
+.dialog-head h2{font-size:17px;color:var(--navy-900)}
+.dialog-head p{font-size:12.5px;color:var(--muted);margin-top:2px}
+.dialog-body{padding:20px 24px}
+.fieldset{border:0;padding:0;margin:0 0 22px;min-width:0}
+.fieldset:last-child{margin-bottom:0}
+.fieldset legend{font-size:11.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--navy-700);padding:0;margin-bottom:10px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px}
+.field{display:flex;flex-direction:column;gap:5px;min-width:0}
 .field.full{grid-column:1/-1}
-.field label{font-size:12.5px;font-weight:600;color:var(--ink)}
-.field small{color:var(--muted);font-weight:400}
-.field input,.field select,.field textarea{border:1px solid var(--line-strong);border-radius:8px;padding:8px 10px;background:#fff;outline:none;transition:border-color .15s,box-shadow .15s}
-.field textarea{min-height:74px;resize:vertical}
-.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--navy-2);box-shadow:0 0 0 3px rgba(31,58,104,.12)}
-.range-row{display:flex;align-items:center;gap:10px}
-.range-row input[type=range]{flex:1;padding:0;border:0;accent-color:var(--navy)}
-.range-row output{min-width:42px;font-weight:650;text-align:right}
+.field label{font-size:12.5px;font-weight:600;color:var(--ink-2)}
+.field label small{font-weight:400;color:var(--faint)}
+.field input,.field select,.field textarea{border:1px solid var(--line-2);border-radius:8px;padding:8px 11px;background:#fff;outline:none;font-size:13.5px;transition:border-color .15s,box-shadow .15s;min-height:38px}
+.field textarea{min-height:80px;resize:vertical;line-height:1.5}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--navy-700);box-shadow:0 0 0 3px rgba(30,58,107,.12)}
+.field input[aria-invalid="true"]{border-color:var(--block-ac);box-shadow:0 0 0 3px rgba(224,79,67,.12)}
+.range-row{display:flex;align-items:center;gap:12px;height:38px}
+.range-row input{flex:1;padding:0;border:0;min-height:0;accent-color:var(--navy-800);box-shadow:none!important}
+.range-row output{min-width:44px;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.hint{font-size:12px;color:var(--faint)}
+.dialog-foot{display:flex;justify-content:flex-end;gap:8px;padding:14px 24px;border-top:1px solid var(--line);background:var(--surface-2);border-radius:0 0 var(--r-lg) var(--r-lg)}
 
-/* Notification */
-.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--navy);color:#fff;padding:10px 16px;border-radius:9px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:60}
-.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast{position:fixed;left:50%;bottom:24px;z-index:70;display:flex;align-items:center;gap:8px;background:var(--navy-900);color:#fff;padding:11px 16px;border-radius:10px;font-size:13px;font-weight:500;box-shadow:var(--sh-pop);opacity:0;transform:translate(-50%,16px);pointer-events:none;transition:opacity .2s,transform .25s var(--ease)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
 
-.footer{color:var(--muted);font-size:12px;padding:6px 0 40px}
+.footer{display:flex;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;color:var(--faint);font-size:12px;padding:16px 0 44px;border-top:1px solid var(--line);margin-top:8px}
+.footer b{color:var(--muted)}
+.print-only{display:none}
 
-@keyframes fade{from{opacity:0}to{opacity:1}}
-@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes flash{0%,100%{box-shadow:var(--sh-2)}30%{box-shadow:0 0 0 3px var(--ac),var(--sh-3)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
-/* =========================================================
-   7. Adaptation écrans réduits (la carte reste sur une ligne pleine largeur)
-   ========================================================= */
-@media (max-width:1020px){
-  .kpis{grid-template-columns:repeat(3,1fr)}
-  .card-head{grid-template-columns:1fr 118px 28px;grid-template-areas:"main status chev" "prog prog prog" "next next next" "links links links";row-gap:12px}
+/* ==========================================================================
+   RESPONSIVE — la carte reste toujours une ligne pleine largeur
+   ========================================================================== */
+@media (max-width:1100px){
+  .kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .overview{grid-template-columns:minmax(0,1fr)}
+  .card-head{grid-template-columns:1fr 124px 30px;grid-template-areas:"main status chev" "prog next next" "links links links";row-gap:14px}
   .c-main{grid-area:main}.c-status{grid-area:status}.c-prog{grid-area:prog}.c-next{grid-area:next}.c-links{grid-area:links}.chev{grid-area:chev}
 }
-@media (max-width:640px){
-  .container{padding:0 16px}
-  .kpis{grid-template-columns:repeat(2,1fr)}
-  .blocks,.dialog-body{grid-template-columns:1fr}
-  .card-head{grid-template-columns:1fr 28px;grid-template-areas:"main chev" "status status" "prog prog" "next next" "links links"}
+@media (max-width:720px){
+  .wrap{padding:0 16px}
+  .header-side{align-items:flex-start}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .kpi:first-child{grid-column:1/-1}
+  .health{flex-direction:column;align-items:stretch}
+  .ring{margin:0 auto}
+  .legend{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .card-head{grid-template-columns:minmax(0,1fr) 30px;grid-template-areas:"main chev" "status status" "prog prog" "next next" "links links";padding-left:20px}
+  .d-top,.blocks,.grid{grid-template-columns:1fr}
+  .detail-body{margin:0 16px 0 20px}
+  .section-head{flex-direction:column;align-items:flex-start}
+  .search{max-width:none}
 }
 
-/* =========================================================
-   8. Impression / export PDF : toutes les cartes dépliées
-   ========================================================= */
+/* ==========================================================================
+   IMPRESSION / EXPORT PDF — toutes les cartes dépliées, sans éléments d'action
+   ========================================================================== */
 @media print{
-  @page{size:A4 landscape;margin:12mm}
-  body{background:#fff;font-size:11.5px}
-  .actions,.chev,.detail-actions,.filter-note,.modal,.toast{display:none!important}
-  .header{border-bottom:2px solid var(--navy)}
-  .container{max-width:none;padding:0}
-  .kpi,.card{box-shadow:none}
-  .kpi{cursor:default}
-  .card{break-inside:avoid;page-break-inside:avoid}
-  .detail{grid-template-rows:1fr!important}
-  .card-head{grid-template-columns:minmax(200px,2fr) 110px minmax(130px,1fr) minmax(170px,1.6fr) 128px;gap:16px}
-  .fill{transition:none}
+  @page{size:A4 landscape;margin:11mm}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  html{scroll-behavior:auto}
+  body{background:#fff;font-size:11.5px}
+  .wrap{max-width:none;padding:0}
+  .actions,.toolbar,.chev,.d-actions,.modal,.toast,.skip,.footer>span:not(.print-only){display:none!important}
+  .print-only{display:block}
+  .topbar{display:none}
+  .header{border-bottom:2px solid var(--navy-800)}
+  .header .wrap{padding:0 0 14px}
+  .kpis{grid-template-columns:repeat(5,1fr);margin-top:14px}
+  .overview{grid-template-columns:1.35fr 1fr}
+  .attn{max-height:none;overflow:visible}
+  .kpi,.panel,.card{box-shadow:none!important;transform:none!important}
+  .card{animation:none!important}
+  .card-head,.d-top,.miles,.block,.panel,.kpi{break-inside:avoid;page-break-inside:avoid}
+  .section{margin:10px 0 18px}
+  .list{gap:8px}
+  .detail-body{padding:12px 0 10px}
+  .d-top,.miles{margin-bottom:12px}
+  .blocks{gap:8px}
+  .block{padding:10px 12px}
+  .block li{padding:2px 0 2px 16px}
+  .card-head{padding:12px 16px 12px 20px}
+  .section-head{break-after:avoid;page-break-after:avoid}
+  .detail{grid-template-rows:1fr!important}
+  .card-head{grid-template-columns:minmax(220px,2.2fr) 110px minmax(120px,1fr) minmax(170px,1.5fr) 120px;gap:16px}
+  .fill,.ring .fg{transition:none!important}
 }
 </style>
 </head>
 <body>
+<a class="skip" href="#main">Aller au contenu</a>
+<div class="topbar" aria-hidden="true"></div>
 
-<!-- ===================== A. EN-TÊTE ===================== -->
+<!-- ====================================================================== -->
+<!-- A. EN-TÊTE                                                              -->
+<!-- ====================================================================== -->
 <header class="header">
-  <div class="container">
-    <div>
-      <div class="eyebrow">DSI · IT Operations</div>
-      <h1>Rapport de suivi des projets et demandes IT Operations</h1>
-      <p class="subtitle">Suivi des activités, avancement et points d'attention.</p>
-      <div class="updated">
-        <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-        Dernière mise à jour : <strong id="lastUpdate">—</strong>
+  <div class="wrap">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/><path d="M7 7h.01M7 17h.01M11 7h6M11 17h6"/></svg>
+      </div>
+      <div>
+        <div class="eyebrow">DSI · IT Operations</div>
+        <h1>Rapport de suivi des projets et demandes IT Operations</h1>
+        <p class="subtitle">Suivi des activités, avancement et points d'attention.</p>
       </div>
     </div>
-    <div class="actions">
-      <button class="btn" id="btnPdf" type="button" title="Imprimer ou enregistrer en PDF">
-        <svg class="ico" viewBox="0 0 24 24"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg>
-        Export PDF
-      </button>
-      <div class="menu" id="dataMenu">
-        <button class="btn" id="btnData" type="button" aria-haspopup="true" aria-expanded="false">
-          <svg class="ico" viewBox="0 0 24 24"><path d="M12 3v12m0 0-4-4m4 4 4-4"/><path d="M4 17v3h16v-3"/></svg>
-          Données
+    <div class="header-side">
+      <div class="actions">
+        <button class="btn" id="btnPdf" type="button" title="Imprimer ou enregistrer en PDF (Ctrl+P)">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>
+          Export PDF
         </button>
-        <div class="menu-list" role="menu">
-          <button type="button" data-action="export" role="menuitem">
-            <svg class="ico" viewBox="0 0 24 24"><path d="M12 15V3m0 0 4 4m-4-4-4 4"/><path d="M4 17v3h16v-3"/></svg>Exporter (JSON)</button>
-          <button type="button" data-action="import" role="menuitem">
-            <svg class="ico" viewBox="0 0 24 24"><path d="M12 3v12m0 0-4-4m4 4 4-4"/><path d="M4 17v3h16v-3"/></svg>Importer (JSON)</button>
-          <hr>
-          <button type="button" data-action="reset" role="menuitem">
-            <svg class="ico" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>Restaurer les données d'origine</button>
+        <div class="menu" id="dataMenu">
+          <button class="btn" id="btnData" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="dataMenuList">
+            <svg class="ico" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>
+            Données
+            <svg class="ico sm" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="menu-list" id="dataMenuList" role="menu">
+            <button class="menu-item" type="button" role="menuitem" data-action="export">
+              <svg class="ico" viewBox="0 0 24 24"><path d="M12 15V3m0 0-4 4m4-4 4 4"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>
+              <span><b>Exporter les données</b><span>Fichier JSON à conserver ou partager</span></span>
+            </button>
+            <button class="menu-item" type="button" role="menuitem" data-action="import">
+              <svg class="ico" viewBox="0 0 24 24"><path d="M12 3v12m0 0-4-4m4 4 4-4"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>
+              <span><b>Importer des données</b><span>Remplace les sujets affichés</span></span>
+            </button>
+            <div class="menu-sep" role="separator"></div>
+            <button class="menu-item" type="button" role="menuitem" data-action="reset">
+              <svg class="ico" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
+              <span><b>Restaurer les données d'origine</b><span>Annule toutes les modifications locales</span></span>
+            </button>
+          </div>
+          <input type="file" id="importFile" accept="application/json,.json" class="sr-only" tabindex="-1" aria-hidden="true">
         </div>
-        <input type="file" id="importFile" accept="application/json,.json" class="sr-only">
+        <button class="btn primary" id="btnAdd" type="button">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+          Ajouter un sujet
+        </button>
       </div>
-      <button class="btn primary" id="btnAdd" type="button">
-        <svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
-        Ajouter un sujet
-      </button>
+      <div class="updated">
+        <svg class="ico sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        Dernière mise à jour : <strong id="lastUpdate">—</strong>
+      </div>
     </div>
   </div>
 </header>
 
-<main class="container">
-  <!-- ===================== B. INDICATEURS ===================== -->
-  <section class="kpis" id="kpis" aria-label="Indicateurs de synthèse"></section>
-  <div class="filter-note" id="filterNote"></div>
+<main id="main" class="wrap">
+  <!-- ==================================================================== -->
+  <!-- B. INDICATEURS DE SYNTHÈSE                                            -->
+  <!-- ==================================================================== -->
+  <h2 class="sr-only">Indicateurs de synthèse</h2>
+  <section class="kpis" id="kpis" aria-label="Indicateurs de synthèse (cliquer pour filtrer)"></section>
 
-  <!-- ===================== C. LISTE DES SUJETS ===================== -->
+  <section class="overview" aria-label="Vue d'ensemble">
+    <div class="panel">
+      <div class="panel-head">
+        <h2 class="panel-title">
+          <svg class="ico" viewBox="0 0 24 24" style="color:var(--navy-700)"><path d="M3 3v18h18"/><path d="m7 14 4-4 3 3 6-6"/></svg>
+          Vue d'ensemble du portefeuille
+        </h2>
+        <span class="panel-sub" id="ovSub"></span>
+      </div>
+      <div class="health">
+        <div class="ring" role="img" id="ring" aria-label="Avancement moyen">
+          <svg viewBox="0 0 120 120" aria-hidden="true">
+            <circle class="bg" cx="60" cy="60" r="52"/>
+            <circle class="fg" id="ringFg" cx="60" cy="60" r="52" stroke-dasharray="326.73" stroke-dashoffset="326.73"/>
+          </svg>
+          <div class="ring-val"><b id="ringVal">0 %</b><span>avancement<br>moyen</span></div>
+        </div>
+        <div class="dist">
+          <div class="stack" id="stack" role="img" aria-label="Répartition des sujets par statut"></div>
+          <div class="legend" id="legend"></div>
+          <div class="cat-split" id="catSplit"></div>
+        </div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head">
+        <h2 class="panel-title">
+          <svg class="ico" viewBox="0 0 24 24" style="color:var(--block)"><path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4m0 3h.01"/></svg>
+          Points d'attention
+        </h2>
+        <span class="panel-sub" id="attnSub"></span>
+      </div>
+      <ul class="attn" id="attn"></ul>
+    </div>
+  </section>
+
+  <!-- ==================================================================== -->
+  <!-- Barre d'outils : recherche, filtre, tri                               -->
+  <!-- ==================================================================== -->
+  <div class="toolbar" role="search">
+    <div class="toolbar-in">
+      <label class="search">
+        <span class="sr-only">Rechercher un sujet</span>
+        <svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input type="search" id="q" placeholder="Rechercher (sujet, équipe, ticket…)" autocomplete="off">
+      </label>
+      <div class="seg" id="seg" role="group" aria-label="Filtrer par statut"></div>
+      <span class="spacer"></span>
+      <label class="sr-only" for="sort">Trier</label>
+      <select class="select" id="sort">
+        <option value="attention">Tri : attention d'abord</option>
+        <option value="progress">Tri : avancement</option>
+        <option value="due">Tri : échéance</option>
+        <option value="title">Tri : titre (A→Z)</option>
+      </select>
+      <button class="btn" type="button" id="btnToggleAll">
+        <svg class="ico" viewBox="0 0 24 24"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></svg>
+        <span>Tout déplier</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================================================================== -->
+  <!-- C. LISTE DES SUJETS                                                   -->
+  <!-- ==================================================================== -->
   <section class="section" aria-labelledby="h-ito">
     <div class="section-head">
-      <h2 id="h-ito">Projets ITO <span class="count" id="count-ito">0</span></h2>
-      <p class="section-desc">Projets internes pilotés dans le cadre des activités IT Operations.</p>
+      <div class="section-title">
+        <span class="sico" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span>
+        <div>
+          <h2 id="h-ito">Projets ITO <span class="count" id="count-ito">0</span></h2>
+          <p>Projets internes pilotés dans le cadre des activités IT Operations.</p>
+        </div>
+      </div>
+      <div class="section-avg" id="avg-ito"></div>
     </div>
     <div class="list" id="list-ito"></div>
   </section>
 
   <section class="section" aria-labelledby="h-ext">
     <div class="section-head">
-      <h2 id="h-ext">Demandes externes <span class="count" id="count-ext">0</span></h2>
-      <p class="section-desc">Demandes d'autres équipes nécessitant une intervention ou une coordination ITO.</p>
+      <div class="section-title">
+        <span class="sico" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg></span>
+        <div>
+          <h2 id="h-ext">Demandes externes <span class="count" id="count-ext">0</span></h2>
+          <p>Demandes d'autres équipes nécessitant une intervention ou une coordination ITO.</p>
+        </div>
+      </div>
+      <div class="section-avg" id="avg-ext"></div>
     </div>
     <div class="list" id="list-ext"></div>
   </section>
 
-  <p class="footer">Cliquez sur un sujet pour afficher le détail. Les modifications sont enregistrées dans ce navigateur ; utilisez « Données &gt; Exporter » pour les conserver ou les partager.</p>
+  <footer class="footer">
+    <span>Cliquez sur un sujet pour afficher son détail. Raccourcis : <b>/</b> rechercher · <b>N</b> nouveau sujet · <b>Échap</b> fermer.</span>
+    <span>Données enregistrées dans ce navigateur — pensez à « Données › Exporter ».</span>
+    <span class="print-only" id="printStamp"></span>
+  </footer>
 </main>
 
-<!-- ===================== MODALE AJOUT / MODIFICATION ===================== -->
-<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
-  <form class="dialog" id="form" novalidate>
+<!-- ====================================================================== -->
+<!-- MODALE AJOUT / MODIFICATION                                             -->
+<!-- ====================================================================== -->
+<div class="modal" id="modal" aria-hidden="true">
+  <form class="dialog" id="form" role="dialog" aria-modal="true" aria-labelledby="modalTitle" novalidate>
     <div class="dialog-head">
-      <h2 id="modalTitle">Ajouter un sujet</h2>
-      <button class="btn ghost sm" type="button" data-close aria-label="Fermer">
+      <div>
+        <h2 id="modalTitle">Ajouter un sujet</h2>
+        <p>Les champs marqués d'un * sont obligatoires.</p>
+      </div>
+      <button class="btn ghost icon" type="button" data-close aria-label="Fermer">
         <svg class="ico" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>
       </button>
     </div>
     <div class="dialog-body">
-      <div class="field full"><label for="f-title">Titre du projet *</label><input id="f-title" name="title" required maxlength="120"></div>
-      <div class="field full"><label for="f-desc">Description courte <small>(une phrase)</small></label><input id="f-desc" name="description" maxlength="200"></div>
-      <div class="field"><label for="f-cat">Catégorie</label>
-        <select id="f-cat" name="category"><option value="ito">Projet ITO</option><option value="ext">Demande externe</option></select></div>
-      <div class="field"><label for="f-status">Statut</label>
-        <select id="f-status" name="status"></select></div>
-      <div class="field"><label for="f-progress">Avancement</label>
-        <div class="range-row"><input type="range" id="f-progress" name="progress" min="0" max="100" step="5" value="0"><output id="f-progress-out">0 %</output></div></div>
-      <div class="field"><label for="f-due">Échéance cible <small>(texte libre)</small></label><input id="f-due" name="due" placeholder="ex. Janvier 2027"></div>
-      <div class="field full"><label for="f-next">Prochaine étape</label><input id="f-next" name="nextStep" maxlength="160"></div>
-      <div class="field"><label for="f-owner">Demandeur / sponsor</label><input id="f-owner" name="requester"></div>
-      <div class="field"><label for="f-team">Équipes impliquées</label><input id="f-team" name="teams"></div>
-      <div class="field"><label for="f-jira">Jira <small>(URL ou clé, ex. PJTCLOUD-994)</small></label><input id="f-jira" name="jira"></div>
-      <div class="field"><label for="f-snow">ServiceNow <small>(URL ou n°)</small></label><input id="f-snow" name="snow"></div>
-      <div class="field full"><label for="f-context">Contexte</label><textarea id="f-context" name="context"></textarea></div>
-      <div class="field"><label for="f-done">Travaux réalisés <small>(un par ligne)</small></label><textarea id="f-done" name="done"></textarea></div>
-      <div class="field"><label for="f-steps">Prochaines étapes <small>(une par ligne)</small></label><textarea id="f-steps" name="steps"></textarea></div>
-      <div class="field"><label for="f-blockers">Blocages / points d'attention <small>(un par ligne)</small></label><textarea id="f-blockers" name="blockers"></textarea></div>
-      <div class="field"><label for="f-deps">Dépendances <small>(une par ligne)</small></label><textarea id="f-deps" name="dependencies"></textarea></div>
+      <fieldset class="fieldset">
+        <legend>Vue principale</legend>
+        <div class="grid">
+          <div class="field full"><label for="f-title">Titre du projet *</label><input id="f-title" name="title" required maxlength="120" placeholder="ex. Mise en place d'un Bastion d'administration"></div>
+          <div class="field full"><label for="f-desc">Description courte <small>— une phrase sur l'objectif</small></label><input id="f-desc" name="description" maxlength="200"></div>
+          <div class="field"><label for="f-cat">Catégorie</label>
+            <select id="f-cat" name="category"><option value="ito">Projet ITO</option><option value="ext">Demande externe</option></select></div>
+          <div class="field"><label for="f-status">Statut</label><select id="f-status" name="status"></select></div>
+          <div class="field"><label for="f-progress">Avancement</label>
+            <div class="range-row"><input type="range" id="f-progress" name="progress" min="0" max="100" step="5" value="0"><output id="f-progress-out" for="f-progress">0 %</output></div></div>
+          <div class="field"><label for="f-prio">Priorité</label>
+            <select id="f-prio" name="priority"><option value="haute">Haute</option><option value="moyenne">Moyenne</option><option value="basse">Basse</option></select></div>
+          <div class="field full"><label for="f-next">Prochaine étape <small>— action courte et concrète</small></label><input id="f-next" name="nextStep" maxlength="160"></div>
+        </div>
+      </fieldset>
+      <fieldset class="fieldset">
+        <legend>Pilotage et suivi</legend>
+        <div class="grid">
+          <div class="field"><label for="f-due">Échéance cible</label><input id="f-due" name="dueDate" type="date"></div>
+          <div class="field"><label for="f-dueLabel">Échéance (texte) <small>— si la date n'est pas fixée</small></label><input id="f-dueLabel" name="dueLabel" placeholder="ex. Janvier 2027 (à confirmer)"></div>
+          <div class="field"><label for="f-owner">Pilote</label><input id="f-owner" name="owner"></div>
+          <div class="field"><label for="f-req">Demandeur / sponsor</label><input id="f-req" name="requester"></div>
+          <div class="field full"><label for="f-teams">Équipes impliquées</label><input id="f-teams" name="teams" placeholder="ex. ITO, Sécurité, Réseau"></div>
+          <div class="field"><label for="f-jira">Jira <small>— URL ou clé (PJTCLOUD-994)</small></label><input id="f-jira" name="jira"></div>
+          <div class="field"><label for="f-snow">ServiceNow <small>— URL ou numéro</small></label><input id="f-snow" name="snow"></div>
+        </div>
+      </fieldset>
+      <fieldset class="fieldset">
+        <legend>Vue détaillée</legend>
+        <div class="grid">
+          <div class="field full"><label for="f-context">Contexte et objectif</label><textarea id="f-context" name="context"></textarea></div>
+          <div class="field full"><label for="f-miles">Jalons <small>— un par ligne : Libellé | AAAA-MM-JJ | fait</small></label>
+            <textarea id="f-miles" name="milestones" placeholder="Cadrage | 2026-10-20 | fait&#10;Pilote | 2026-12-15&#10;Mise en production | 2027-01-31"></textarea>
+            <span class="hint">La date et la mention « fait » sont facultatives.</span></div>
+          <div class="field"><label for="f-done">Travaux réalisés <small>— un par ligne</small></label><textarea id="f-done" name="done"></textarea></div>
+          <div class="field"><label for="f-steps">Prochaines étapes <small>— une par ligne</small></label><textarea id="f-steps" name="steps"></textarea></div>
+          <div class="field"><label for="f-blockers">Blocages / points d'attention <small>— un par ligne</small></label><textarea id="f-blockers" name="blockers"></textarea></div>
+          <div class="field"><label for="f-deps">Dépendances <small>— une par ligne</small></label><textarea id="f-deps" name="dependencies"></textarea></div>
+        </div>
+      </fieldset>
     </div>
     <div class="dialog-foot">
       <button class="btn" type="button" data-close>Annuler</button>
-      <button class="btn primary" type="submit">Enregistrer</button>
+      <button class="btn primary" type="submit">
+        <svg class="ico" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg>Enregistrer
+      </button>
     </div>
   </form>
 </div>
@@ -345,432 +646,765 @@ h1{margin:0;font-size:24px;line-height:1.25;color:var(--navy);letter-spacing:-.0
 
 <script>
 "use strict";
-/* =========================================================
-   1. Configuration
-   ========================================================= */
-// Adresse de base pour transformer une clé Jira (ex. PJTCLOUD-994) en lien.
-// Exemple : "https://lefebvre-dalloz.atlassian.net/browse/"  — à adapter.
+/* ==========================================================================
+   JS 1. CONFIGURATION
+   ========================================================================== */
+// Adresse de base pour transformer une clé Jira en lien (à adapter).
+// Exemple : "https://lefebvre-dalloz.atlassian.net/browse/"
 const JIRA_BASE_URL = "";
-// Adresse de base ServiceNow pour une référence courte (ex. RITM0012345).
-// Exemple : "https://instance.service-now.com/nav_to.do?uri=task.do?sysparm_query=number="  — à adapter.
+// Adresse de base ServiceNow pour une référence courte (à adapter).
+// Exemple : "https://instance.service-now.com/text_search_exact_match.do?sysparm_search="
 const SNOW_BASE_URL = "";
 
-const STORAGE_KEY = "ito-dashboard-v1";
+const STORAGE_KEY = "ito-dashboard-v2";
+const LEGACY_KEYS = ["ito-dashboard-v1"];   // reprise automatique des données de la v1
 
-// Statuts : libellé affiché et ordre de tri (les sujets qui demandent de l'attention en premier)
+/** Statuts : libellé, ordre « attention d'abord », variables CSS associées. */
 const STATUSES = {
-  blocked:  {label:"Bloqué",     order:0},
-  waiting:  {label:"En attente", order:1},
-  progress: {label:"En cours",   order:2},
-  todo:     {label:"À démarrer", order:3},
-  done:     {label:"Terminé",    order:4}
+  blocked:  {label:"Bloqué",     order:0, ac:"--block-ac"},
+  waiting:  {label:"En attente", order:1, ac:"--wait-ac"},
+  progress: {label:"En cours",   order:2, ac:"--prog-ac"},
+  todo:     {label:"À démarrer", order:3, ac:"--todo-ac"},
+  done:     {label:"Terminé",    order:4, ac:"--done-ac"}
 };
+/** Ordre « naturel » (formulaire, légende, filtres). */
+const STATUS_FLOW = ["todo","progress","waiting","blocked","done"];
+const PRIORITIES = {haute:{label:"Haute",order:0}, moyenne:{label:"Moyenne",order:1}, basse:{label:"Basse",order:2}};
 
-/* =========================================================
-   2. Données de départ (modifiables ici ou via l'interface)
-   Champs : id, category ("ito"|"ext"), title, description, status,
-   progress (0-100), nextStep, due, requester, teams, jira, snow,
-   context, done[], steps[], blockers[], dependencies[]
-   ========================================================= */
+/* ==========================================================================
+   JS 2. DONNÉES DE DÉPART
+   Modèle d'un sujet :
+     id, category ("ito"|"ext"), title, description, status, progress (0-100),
+     priority ("haute"|"moyenne"|"basse"), nextStep, dueDate (AAAA-MM-JJ),
+     dueLabel (texte libre), owner, requester, teams, jira, snow, context,
+     milestones [{label, date, done}], done[], steps[], blockers[],
+     dependencies[], updatedAt (ISO)
+   ⚠ Statuts, pourcentages et priorités ci-dessous sont des valeurs de départ
+     à vérifier et ajuster.
+   ========================================================================== */
 const DEFAULT_SUBJECTS = [
   {
     id:"bastion", category:"ito",
     title:"Mise en place d'un Bastion d'administration (Guacamole)",
-    description:"Centraliser et tracer les accès d'administration aux serveurs via un bastion unique.",
-    status:"progress", progress:35,
+    description:"Centraliser et tracer les accès d'administration aux serveurs via un point d'entrée unique.",
+    status:"progress", progress:35, priority:"haute",
     nextStep:"Lancer le pilote avec 2 à 3 administrateurs et valider les journaux.",
-    due:"Janvier 2027 (à confirmer)", requester:"DSI – Sécurité", teams:"ITO, Sécurité, R&D, Réseau",
+    dueDate:"", dueLabel:"Janvier 2027 (à confirmer)",
+    owner:"Mahdi", requester:"DSI – Sécurité", teams:"ITO, Sécurité, R&D, Réseau",
     jira:"", snow:"",
-    context:"Les administrateurs accèdent aux serveurs via VPN avec des connexions directes possibles. Le bastion doit devenir le point de passage obligatoire, avec des sessions tracées.",
+    context:"Les administrateurs accèdent aux serveurs via VPN avec des connexions directes possibles. Le bastion doit devenir le point de passage obligatoire, avec des sessions tracées et des chemins de contournement maîtrisés.",
+    milestones:[
+      {label:"POC Guacamole", date:"", done:true},
+      {label:"Pilote administrateurs", date:"", done:false},
+      {label:"R&D / ARB 0", date:"", done:false},
+      {label:"Environnements PPD / PROD", date:"", done:false},
+      {label:"Mise en service", date:"", done:false}
+    ],
     done:["POC Apache Guacamole instancié et socle configuré","Point « Next Steps » tenu : orientations sur la journalisation exprimées","Invitation au point de suivi envoyée"],
     steps:["Pilote avec 2 à 3 administrateurs","Essais : journaux sans mots de passe, enregistrements S3","Présentation R&D puis passage ARB 0","Préparer les environnements PPD et PROD","Construire le rétroplanning vers janvier"],
-    blockers:["Aucune décision d'architecture actée à ce stade","Cas AWS / Teleport non arbitré"],
+    blockers:["Aucune décision d'architecture actée à ce stade","Cible AWS / Teleport non arbitrée"],
     dependencies:["Validation R&D et ARB 0","Équipe Réseau pour fermer les accès de contournement"]
-  },
-  {
-    id:"vault", category:"ito",
-    title:"Gestion centralisée des secrets (HashiCorp Vault)",
-    description:"Remplacer les secrets dispersés par un coffre central, audité et intégré aux pipelines.",
-    status:"todo", progress:10,
-    nextStep:"Organiser l'atelier de cadrage et l'inventaire des secrets existants.",
-    due:"À définir", requester:"ITO", teams:"ITO, Sécurité, DevOps",
-    jira:"", snow:"",
-    context:"Des secrets sont aujourd'hui stockés dans les outils CI/CD, des fichiers de configuration ou des variables locales. Vault doit fournir un point unique avec politiques d'accès et traçabilité.",
-    done:["Dossier de préparation rédigé (notions, architectures, démarche)"],
-    steps:["Cadrage et inventaire","Choix d'architecture (géré, VM ou Kubernetes)","Environnement pilote","Intégration d'un premier pipeline"],
-    blockers:[],
-    dependencies:["Choix d'hébergement","Standardisation des pipelines CI/CD"]
   },
   {
     id:"cicd", category:"ito",
     title:"Modernisation CI/CD – Pipeline standard",
     description:"Définir et déployer un modèle de pipeline commun à l'ensemble des applications.",
-    status:"progress", progress:50,
+    status:"progress", progress:50, priority:"moyenne",
     nextStep:"Valider le modèle de pipeline standard avec les équipes de développement.",
-    due:"À confirmer", requester:"DSI", teams:"ITO, DevOps, équipes applicatives",
+    dueDate:"", dueLabel:"À confirmer",
+    owner:"Mahdi", requester:"DSI", teams:"ITO, DevOps, équipes applicatives",
     jira:"", snow:"",
-    context:"Les pipelines actuels sont hétérogènes selon les équipes. L'objectif est un socle standard, plus simple à maintenir et à sécuriser.",
+    context:"Les pipelines actuels sont hétérogènes selon les équipes. L'objectif est un socle standard, plus simple à maintenir, à sécuriser et à faire évoluer.",
+    milestones:[
+      {label:"État des lieux", date:"", done:true},
+      {label:"Modèle standard", date:"", done:false},
+      {label:"Application pilote", date:"", done:false},
+      {label:"Généralisation", date:"", done:false}
+    ],
     done:["État des lieux des pipelines existants","Tableau de suivi d'avancement par application"],
     steps:["Valider le modèle standard","Migrer une première application pilote","Généraliser par vagues"],
     blockers:[],
-    dependencies:["Disponibilité des équipes applicatives"]
+    dependencies:["Disponibilité des équipes applicatives","Intégration de la gestion des secrets (Vault)"]
+  },
+  {
+    id:"vault", category:"ito",
+    title:"Gestion centralisée des secrets (HashiCorp Vault)",
+    description:"Remplacer les secrets dispersés par un coffre central, audité et intégré aux pipelines.",
+    status:"todo", progress:10, priority:"moyenne",
+    nextStep:"Organiser l'atelier de cadrage et l'inventaire des secrets existants.",
+    dueDate:"", dueLabel:"À définir",
+    owner:"Mahdi", requester:"ITO", teams:"ITO, Sécurité, DevOps",
+    jira:"", snow:"",
+    context:"Des secrets sont aujourd'hui stockés dans les outils CI/CD, des fichiers de configuration ou des variables locales. Vault doit fournir un point unique avec politiques d'accès, rotation et traçabilité.",
+    milestones:[
+      {label:"Dossier de préparation", date:"", done:true},
+      {label:"Cadrage et inventaire", date:"", done:false},
+      {label:"Choix d'architecture", date:"", done:false},
+      {label:"Environnement pilote", date:"", done:false},
+      {label:"Premier pipeline intégré", date:"", done:false}
+    ],
+    done:["Dossier de préparation rédigé (notions, architectures, démarche)"],
+    steps:["Cadrage et inventaire","Choix d'architecture (service géré, VM ou Kubernetes)","Environnement pilote","Intégration d'un premier pipeline"],
+    blockers:[],
+    dependencies:["Choix d'hébergement","Standardisation des pipelines CI/CD"]
   },
   {
     id:"droits", category:"ext",
     title:"Automatisation des ouvertures de droits",
     description:"Automatiser le traitement des demandes d'ouverture de droits reçues via ServiceNow.",
-    status:"waiting", progress:40,
+    status:"waiting", progress:40, priority:"haute",
     nextStep:"Obtenir l'arbitrage sur le périmètre de la première vague.",
-    due:"À confirmer", requester:"Équipe Cloud", teams:"ITO, Cloud, Support",
+    dueDate:"", dueLabel:"À confirmer",
+    owner:"Mahdi", requester:"Équipe Cloud", teams:"ITO, Cloud, Support, ServiceNow",
     jira:"PJTCLOUD-994", snow:"",
-    context:"Les ouvertures de droits sont aujourd'hui traitées manuellement à partir de tickets ServiceNow, ce qui génère des délais et des erreurs de saisie.",
+    context:"Les ouvertures de droits sont aujourd'hui traitées manuellement à partir de tickets ServiceNow, ce qui génère des délais et des risques d'erreur de saisie.",
+    milestones:[
+      {label:"Rapport de pilotage", date:"", done:true},
+      {label:"Arbitrage du périmètre", date:"", done:false},
+      {label:"Spécification du flux", date:"", done:false},
+      {label:"Développement et tests", date:"", done:false},
+      {label:"Mise en production", date:"", done:false}
+    ],
     done:["Rapport de pilotage établi","Sous-tâches Jira créées (PJTCLOUD-995 à PJTCLOUD-1001)"],
     steps:["Arbitrage du périmètre","Spécification du flux ServiceNow","Développement et tests de l'automatisation"],
-    blockers:["En attente d'arbitrage sur le périmètre"],
+    blockers:["En attente d'arbitrage sur le périmètre de la première vague"],
     dependencies:["Équipe ServiceNow pour l'intégration"]
   },
   {
     id:"exemple-ext", category:"ext",
     title:"Exemple – Demande externe à compléter",
-    description:"Sujet d'exemple : modifiez-le ou supprimez-le depuis la vue détaillée.",
-    status:"todo", progress:0,
+    description:"Sujet d'exemple : modifiez-le ou supprimez-le depuis sa vue détaillée.",
+    status:"todo", progress:0, priority:"basse",
     nextStep:"Qualifier la demande avec l'équipe demandeuse.",
-    due:"", requester:"", teams:"",
-    jira:"", snow:"",
-    context:"", done:[], steps:[], blockers:[], dependencies:[]
+    dueDate:"", dueLabel:"", owner:"", requester:"", teams:"", jira:"", snow:"",
+    context:"", milestones:[], done:[], steps:[], blockers:[], dependencies:[]
   }
 ];
 
-/* =========================================================
-   3. État et persistance
-   ========================================================= */
+/* ==========================================================================
+   JS 3. ÉTAT ET PERSISTANCE
+   ========================================================================== */
+const ui = {
+  filter: "all",          // "all" ou une clé de STATUSES
+  query: "",
+  sort: "attention",
+  open: new Set()         // identifiants des cartes dépliées
+};
 let state = loadState();
-let filter = null;           // statut filtré via les indicateurs (null = tous)
-const openIds = new Set();   // cartes dépliées
 let editingId = null;
+let lastFocus = null;
 
-function clone(o){return JSON.parse(JSON.stringify(o))}
+function clone(o){ return JSON.parse(JSON.stringify(o)); }
 
 function loadState(){
-  try{
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if(raw){
+  for(const key of [STORAGE_KEY, ...LEGACY_KEYS]){
+    try{
+      const raw = localStorage.getItem(key);
+      if(!raw) continue;
       const s = JSON.parse(raw);
-      if(s && Array.isArray(s.subjects)) return {subjects:s.subjects.map(normalize), updatedAt:s.updatedAt||null};
-    }
-  }catch(e){/* stockage indisponible : on repart des données par défaut */}
+      if(s && Array.isArray(s.subjects)){
+        return {subjects:s.subjects.map(normalize), updatedAt:s.updatedAt || null};
+      }
+    }catch(e){ /* stockage indisponible ou corrompu : on passe à la suite */ }
+  }
   return {subjects:clone(DEFAULT_SUBJECTS).map(normalize), updatedAt:null};
 }
 
 function saveState(){
   state.updatedAt = new Date().toISOString();
-  try{localStorage.setItem(STORAGE_KEY, JSON.stringify(state))}catch(e){}
+  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+  catch(e){ toast("Enregistrement local impossible — exportez vos données."); }
 }
 
-// Sécurise un sujet importé ou saisi (types, bornes, listes)
+/** Nettoie et complète un sujet (données importées, saisies ou issues de la v1). */
 function normalize(s){
-  const list = v => Array.isArray(v) ? v.map(String).filter(x=>x.trim()) : (typeof v==="string" ? splitLines(v) : []);
-  const p = Math.max(0, Math.min(100, Math.round(Number(s.progress)||0)));
+  s = s || {};
+  const lines = v => Array.isArray(v) ? v.map(x=>String(x).trim()).filter(Boolean) : splitLines(v);
+  const status = STATUSES[s.status] ? s.status : "todo";
+  let progress = Math.max(0, Math.min(100, Math.round(Number(s.progress) || 0)));
+  if(status === "done") progress = 100;
+  // Compatibilité v1 : champ « due » en texte libre
+  const legacyDue = typeof s.due === "string" ? s.due.trim() : "";
+  const dueDate = isIsoDate(s.dueDate) ? s.dueDate : (isIsoDate(legacyDue) ? legacyDue : "");
+  const dueLabel = typeof s.dueLabel === "string" ? s.dueLabel : (dueDate ? "" : legacyDue);
   return {
-    id: String(s.id || ("s"+Date.now().toString(36)+Math.random().toString(36).slice(2,6))),
-    category: s.category==="ext" ? "ext" : "ito",
-    title: String(s.title||"Sans titre"),
-    description: String(s.description||""),
-    status: STATUSES[s.status] ? s.status : "todo",
-    progress: p,
-    nextStep: String(s.nextStep||""),
-    due: String(s.due||""), requester: String(s.requester||""), teams: String(s.teams||""),
-    jira: String(s.jira||""), snow: String(s.snow||""),
-    context: String(s.context||""),
-    done: list(s.done), steps: list(s.steps), blockers: list(s.blockers), dependencies: list(s.dependencies)
+    id: String(s.id || uid()),
+    category: s.category === "ext" ? "ext" : "ito",
+    title: String(s.title || "Sans titre").trim(),
+    description: String(s.description || "").trim(),
+    status, progress,
+    priority: PRIORITIES[s.priority] ? s.priority : "moyenne",
+    nextStep: String(s.nextStep || "").trim(),
+    dueDate, dueLabel: dueLabel.trim(),
+    owner: String(s.owner || "").trim(),
+    requester: String(s.requester || "").trim(),
+    teams: String(s.teams || "").trim(),
+    jira: String(s.jira || "").trim(),
+    snow: String(s.snow || "").trim(),
+    context: String(s.context || "").trim(),
+    milestones: normalizeMilestones(s.milestones),
+    done: lines(s.done), steps: lines(s.steps), blockers: lines(s.blockers), dependencies: lines(s.dependencies),
+    updatedAt: s.updatedAt || null
   };
 }
-function splitLines(t){return String(t||"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean)}
+function normalizeMilestones(v){
+  if(typeof v === "string") return parseMilestones(v);
+  if(!Array.isArray(v)) return [];
+  return v.filter(m=>m && m.label).map(m=>({label:String(m.label).trim(), date:isIsoDate(m.date) ? m.date : "", done:!!m.done}));
+}
+/** « Libellé | 2026-12-15 | fait » → {label, date, done}. */
+function parseMilestones(text){
+  return splitLines(text).map(line=>{
+    const parts = line.split("|").map(x=>x.trim());
+    const rest = parts.slice(1);
+    return {
+      label: parts[0],
+      date: rest.find(isIsoDate) || "",
+      done: rest.some(p=>/^(fait|ok|oui|x|done|✓)$/i.test(p))
+    };
+  }).filter(m=>m.label);
+}
+function milestonesToText(list){
+  return list.map(m=>[m.label, m.date, m.done ? "fait" : ""].filter(Boolean).join(" | ")).join("\n");
+}
+function splitLines(t){ return String(t || "").split(/\r?\n/).map(x=>x.trim()).filter(Boolean); }
+function isIsoDate(v){ return typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(new Date(v + "T00:00:00")); }
+function uid(){ return "s-" + Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
 
-/* =========================================================
-   4. Utilitaires d'affichage
-   ========================================================= */
-const $ = sel => document.querySelector(sel);
-function esc(t){return String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+/* ==========================================================================
+   JS 4. UTILITAIRES
+   ========================================================================== */
+const $  = (sel, root=document) => root.querySelector(sel);
+const $$ = (sel, root=document) => [...root.querySelectorAll(sel)];
 
-// Construit l'URL d'un lien Jira / SNOW (URL complète, ou clé + adresse de base)
+function esc(t){
+  return String(t ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+/** URL d'un lien Jira / SNOW : URL complète, ou clé + adresse de base. */
 function linkUrl(value, base){
-  const v = (value||"").trim();
+  const v = (value || "").trim();
   if(!v) return "";
   if(/^https?:\/\//i.test(v)) return v;
   return base ? base + encodeURIComponent(v) : "";
 }
-
-function formatDate(iso){
+function fmtDate(iso, withTime){
   const d = iso ? new Date(iso) : new Date();
-  return d.toLocaleDateString("fr-FR",{day:"2-digit",month:"long",year:"numeric"}) +
-    (iso ? " à " + d.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}) : "");
+  const day = d.toLocaleDateString("fr-FR", {day:"numeric", month:"long", year:"numeric"});
+  return withTime ? `${day} à ${d.toLocaleTimeString("fr-FR", {hour:"2-digit", minute:"2-digit"})}` : day;
 }
-
-function toast(msg){
-  const t = $("#toast"); t.textContent = msg; t.classList.add("show");
-  clearTimeout(toast._t); toast._t = setTimeout(()=>t.classList.remove("show"), 2400);
+function fmtShort(isoDate){
+  return new Date(isoDate + "T00:00:00").toLocaleDateString("fr-FR", {day:"numeric", month:"short", year:"numeric"});
 }
+function daysUntil(isoDate){
+  const today = new Date(); today.setHours(0,0,0,0);
+  return Math.round((new Date(isoDate + "T00:00:00") - today) / 864e5);
+}
+/** Libellé d'échéance avec indicateur de retard ou de proximité. */
+function dueInfo(s){
+  if(s.dueDate){
+    const d = daysUntil(s.dueDate);
+    const active = s.status !== "done";
+    const late = active && d < 0;
+    const soon = active && d >= 0 && d <= 14;
+    const rel = !active ? "" : late ? ` · retard ${-d} j` : d === 0 ? " · aujourd'hui" : soon ? ` · J-${d}` : "";
+    return {text: fmtShort(s.dueDate) + rel, late, soon};
+  }
+  return s.dueLabel ? {text:s.dueLabel, late:false, soon:false} : null;
+}
+function plural(n, one, many){ return `${n} ${n > 1 ? many : one}`; }
+function avg(list){ return list.length ? Math.round(list.reduce((a,s)=>a + s.progress, 0) / list.length) : 0; }
+function norm(t){ return String(t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); }
 
-const ICONS = {
-  chev:'<svg class="ico" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>',
-  ext:'<svg class="ico" viewBox="0 0 24 24" style="width:13px;height:13px"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>',
-  check:'<svg class="ico" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg>',
-  arrow:'<svg class="ico" viewBox="0 0 24 24"><path d="M5 12h14m-5-5 5 5-5 5"/></svg>',
-  alert:'<svg class="ico" viewBox="0 0 24 24"><path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4m0 3h.01"/></svg>',
-  link:'<svg class="ico" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>',
-  edit:'<svg class="ico" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg>',
-  trash:'<svg class="ico" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>'
+/** Pictogrammes (traits, 24×24). */
+const svg = (d, cls="ico") => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const ICON = {
+  chev:   svg('<path d="m6 9 6 6 6-6"/>'),
+  ext:    svg('<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>', "ico sm"),
+  check:  svg('<path d="m5 12 5 5 9-10"/>'),
+  arrow:  svg('<path d="M5 12h14m-5-5 5 5-5 5"/>'),
+  alert:  svg('<path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4m0 3h.01"/>'),
+  link:   svg('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'),
+  edit:   svg('<path d="M4 20h4L19 9l-4-4L4 16v4z"/>'),
+  trash:  svg('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>'),
+  cal:    svg('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>'),
+  user:   svg('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'),
+  search: svg('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>'),
+  inbox:  svg('<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5h13L22 12v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z"/>'),
+  layers: svg('<path d="m12 3 9 5-9 5-9-5 9-5z"/><path d="m3 13 9 5 9-5"/>'),
+  play:   svg('<circle cx="12" cy="12" r="9"/><path d="m10 8 6 4-6 4z"/>'),
+  flag:   svg('<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>'),
+  stop:   svg('<circle cx="12" cy="12" r="9"/><path d="M8 8l8 8"/>')
 };
 
-/* =========================================================
-   5. Rendu
-   ========================================================= */
+function toast(msg){
+  const t = $("#toast");
+  t.innerHTML = ICON.check + esc(msg);
+  t.classList.add("show");
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(()=>t.classList.remove("show"), 2600);
+}
+
+/* ==========================================================================
+   JS 5. RENDU
+   ========================================================================== */
+function render(){
+  $("#lastUpdate").textContent = state.updatedAt ? fmtDate(state.updatedAt, true) : fmtDate(null);
+  $("#printStamp").textContent = "Édité le " + fmtDate(new Date().toISOString(), true);
+  renderKpis();
+  renderOverview();
+  renderSeg();
+  renderLists();
+}
+
+/* ---------- B. Indicateurs (cliquables = filtre) ---------- */
 function renderKpis(){
   const all = state.subjects;
-  const n = st => all.filter(s=>s.status===st).length;
+  const n = k => all.filter(s=>s.status === k).length;
   const items = [
-    {key:null,      label:"Sujets suivis", value:all.length,     color:"var(--navy)"},
-    {key:"progress",label:"En cours",      value:n("progress"),  color:"var(--s-progress-bar)"},
-    {key:"done",    label:"Terminés",      value:n("done"),      color:"var(--s-done-bar)"},
-    {key:"blocked", label:"Bloqués",       value:n("blocked"),   color:"var(--s-blocked-bar)"},
-    {key:"todo",    label:"À démarrer",    value:n("todo"),      color:"var(--s-todo-bar)"}
+    {key:"all",      label:"Sujets suivis", value:all.length,    icon:ICON.layers, k:"--navy-700", kbg:"--navy-100"},
+    {key:"progress", label:"En cours",      value:n("progress"), icon:ICON.play,   k:"--prog-ac",  kbg:"--prog-bg"},
+    {key:"done",     label:"Terminés",      value:n("done"),     icon:ICON.check,  k:"--done-ac",  kbg:"--done-bg"},
+    {key:"blocked",  label:"Bloqués",       value:n("blocked"),  icon:ICON.stop,   k:"--block-ac", kbg:"--block-bg"},
+    {key:"todo",     label:"À démarrer",    value:n("todo"),     icon:ICON.flag,   k:"--todo-ac",  kbg:"--todo-bg"}
   ];
-  $("#kpis").innerHTML = items.map(k=>`
-    <button type="button" class="kpi${filter===k.key && k.key!==null ? " active":""}" style="--k:${k.color}" data-filter="${k.key??""}"
-      title="${k.key ? "Afficher uniquement : "+esc(k.label) : "Afficher tous les sujets"}">
-      <div class="kpi-label">${esc(k.label)}</div>
-      <div class="kpi-value">${k.value}</div>
-    </button>`).join("");
+  $("#kpis").innerHTML = items.map(it=>{
+    const share = it.key !== "all" && all.length ? `<small>${Math.round(it.value / all.length * 100)} %</small>` : "";
+    const pressed = it.key !== "all" && ui.filter === it.key;
+    return `<button type="button" class="kpi" data-filter="${it.key}" aria-pressed="${pressed}"
+        style="--k:var(${it.k});--kbg:var(${it.kbg})"
+        title="${it.key === "all" ? "Afficher tous les sujets" : "Filtrer : " + it.label}">
+      <span class="kpi-ico">${it.icon}</span>
+      <span><span class="kpi-label">${it.label}</span><span class="kpi-value">${it.value}${share}</span></span>
+    </button>`;
+  }).join("");
+}
 
-  $("#filterNote").innerHTML = filter
-    ? `Filtre actif : <strong>${esc(STATUSES[filter].label)}</strong> <button type="button" id="clearFilter">Tout afficher</button>`
-    : "";
+/* ---------- Vue d'ensemble : avancement moyen, répartition, points d'attention ---------- */
+function attentionReason(s){
+  const d = dueInfo(s);
+  if(s.status === "done") return null;
+  if(s.status === "blocked") return s.blockers[0] || "Sujet bloqué";
+  if(d && d.late) return "Échéance dépassée — " + d.text;
+  if(s.status === "waiting") return s.blockers[0] || "En attente d'une décision ou d'un tiers";
+  if(s.blockers.length) return s.blockers[0];
+  if(d && d.soon) return "Échéance proche — " + d.text;
+  return null;
+}
+
+function renderOverview(){
+  const all = state.subjects;
+  const mean = avg(all);
+  const C = 2 * Math.PI * 52;
+  requestAnimationFrame(()=>{ $("#ringFg").style.strokeDashoffset = String(C * (1 - mean / 100)); });
+  $("#ringVal").textContent = mean + " %";
+  $("#ring").setAttribute("aria-label", `Avancement moyen : ${mean} %`);
+  $("#ovSub").textContent = plural(all.length, "sujet", "sujets");
+
+  const counts = STATUS_FLOW.map(k=>({k, n:all.filter(s=>s.status === k).length}));
+  $("#stack").innerHTML = counts.filter(c=>c.n).map(c=>
+    `<span style="flex:${c.n} 1 0;--ac:var(${STATUSES[c.k].ac})" title="${STATUSES[c.k].label} : ${c.n}"></span>`).join("");
+  $("#stack").setAttribute("aria-label", "Répartition : " + counts.map(c=>`${STATUSES[c.k].label} ${c.n}`).join(", "));
+  $("#legend").innerHTML = counts.map(c=>
+    `<span class="legend-item"><i style="--ac:var(${STATUSES[c.k].ac})"></i>${STATUSES[c.k].label}<b>${c.n}</b></span>`).join("");
+
+  const ito = all.filter(s=>s.category === "ito"), ext = all.filter(s=>s.category === "ext");
+  $("#catSplit").innerHTML =
+    `<span>Projets ITO : <b>${ito.length}</b> · ${avg(ito)} % en moyenne</span>` +
+    `<span>Demandes externes : <b>${ext.length}</b> · ${avg(ext)} % en moyenne</span>`;
+
+  const items = all.map(s=>({s, r:attentionReason(s)})).filter(x=>x.r)
+    .sort((a,b)=>STATUSES[a.s.status].order - STATUSES[b.s.status].order
+               || PRIORITIES[a.s.priority].order - PRIORITIES[b.s.priority].order);
+  $("#attnSub").textContent = items.length ? plural(items.length, "sujet", "sujets") : "";
+  $("#attn").innerHTML = items.length
+    ? items.map(({s,r})=>`<li><button type="button" class="attn-item" data-goto="${esc(s.id)}" data-status="${s.status}" title="Afficher le sujet">
+        <span class="dot"></span>
+        <span class="txt"><span class="t">${esc(s.title)}</span><span class="r">${esc(r)}</span></span>
+        <span class="badge">${STATUSES[s.status].label}</span></button></li>`).join("")
+    : `<li class="attn-ok">${ICON.check} Aucun point d'attention : tous les sujets avancent normalement.</li>`;
+}
+
+/* ---------- Filtres segmentés ---------- */
+function renderSeg(){
+  const opts = [["all","Tous"], ...STATUS_FLOW.map(k=>[k, STATUSES[k].label])];
+  $("#seg").innerHTML = opts.map(([k,l])=>
+    `<button type="button" data-filter="${k}" aria-pressed="${ui.filter === k}">${k !== "all" ? `<i style="--ac:var(${STATUSES[k].ac})"></i>` : ""}${l}</button>`).join("");
+}
+
+/* ---------- C. Listes ---------- */
+function matches(s){
+  if(ui.filter !== "all" && s.status !== ui.filter) return false;
+  if(!ui.query) return true;
+  const hay = [s.title, s.description, s.nextStep, s.owner, s.requester, s.teams, s.jira, s.snow, s.context,
+    ...s.done, ...s.steps, ...s.blockers, ...s.dependencies, ...s.milestones.map(m=>m.label)].join(" ");
+  return norm(hay).includes(norm(ui.query));
+}
+
+function sorter(a, b){
+  switch(ui.sort){
+    case "progress": return b.progress - a.progress || a.title.localeCompare(b.title, "fr");
+    case "title":    return a.title.localeCompare(b.title, "fr");
+    case "due": {
+      const da = a.dueDate || "9999-12-31", db = b.dueDate || "9999-12-31";
+      return da.localeCompare(db) || STATUSES[a.status].order - STATUSES[b.status].order;
+    }
+    default: return STATUSES[a.status].order - STATUSES[b.status].order
+                 || PRIORITIES[a.priority].order - PRIORITIES[b.priority].order
+                 || b.progress - a.progress;
+  }
+}
+
+function renderLists(){
+  const filtering = ui.filter !== "all" || !!ui.query;
+  for(const cat of ["ito","ext"]){
+    const inCat = state.subjects.filter(s=>s.category === cat);
+    const shown = inCat.filter(matches).sort(sorter);
+    $("#count-" + cat).textContent = filtering ? `${shown.length} / ${inCat.length}` : inCat.length;
+    $("#avg-" + cat).innerHTML = inCat.length ? `Avancement moyen : <b>${avg(inCat)} %</b>` : "";
+    $("#list-" + cat).innerHTML = shown.length ? shown.map(cardHtml).join("") : emptyHtml(filtering);
+  }
+  // Animation des barres après insertion dans le DOM
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    $$(".fill").forEach(f=>{ f.style.width = f.dataset.w + "%"; });
+  }));
+  updateToggleAll();
+}
+
+function emptyHtml(filtering){
+  return filtering
+    ? `<div class="empty">${ICON.search}Aucun sujet ne correspond aux critères.<button type="button" class="btn sm" data-reset-filters>Réinitialiser les filtres</button></div>`
+    : `<div class="empty">${ICON.inbox}Aucun sujet dans cette catégorie.<button type="button" class="btn sm" data-add>Ajouter un sujet</button></div>`;
 }
 
 function linkChip(label, value, base){
   const url = linkUrl(value, base);
-  if(url) return `<a class="chip" href="${esc(url)}" target="_blank" rel="noopener" title="${esc(value)}" onclick="event.stopPropagation()">${label} ${ICONS.ext}</a>`;
-  if(value) return `<span class="chip" title="Référence : ${esc(value)} (définir l'adresse de base dans le fichier pour activer le lien)" onclick="event.stopPropagation()">${label}</span>`;
-  return `<span class="chip off" title="Aucun lien renseigné">${label}</span>`;
+  if(url) return `<a class="chip" href="${esc(url)}" target="_blank" rel="noopener noreferrer" title="Ouvrir ${label} : ${esc(value)}" data-stop>${label}${ICON.ext}</a>`;
+  if(value) return `<span class="chip ref" title="Référence ${label} : ${esc(value)} — renseigner l'adresse de base dans le fichier pour activer le lien" data-stop>${label}</span>`;
+  return `<span class="chip off" title="Aucun lien ${label} renseigné">${label}</span>`;
 }
 
-function listBlock(title, icon, items, cls="", emptyText="Rien à signaler."){
-  return `<div class="block ${cls}"><h3>${icon}${esc(title)}</h3>${
-    items.length ? `<ul>${items.map(i=>`<li>${esc(i)}</li>`).join("")}</ul>` : `<p class="none">${esc(emptyText)}</p>`
-  }</div>`;
+function listBlock(title, icon, items, cls, emptyText){
+  return `<div class="block ${cls || ""}">
+    <h3><span class="bi">${icon}</span>${title}${items.length ? `<span class="n">${items.length}</span>` : ""}</h3>
+    ${items.length ? `<ul>${items.map(i=>`<li>${esc(i)}</li>`).join("")}</ul>` : `<p class="none">${emptyText}</p>`}
+  </div>`;
+}
+
+function milestonesHtml(list){
+  if(!list.length) return "";
+  const firstTodo = list.findIndex(m=>!m.done);
+  const doneCount = list.filter(m=>m.done).length;
+  return `<div class="miles"><div class="d-label">Jalons · ${doneCount}/${list.length} atteints</div><div class="mile-track">${
+    list.map((m, i)=>{
+      const cls = m.done ? "done" : (i === firstTodo ? "current" : "todo");
+      const sub = m.date ? fmtShort(m.date) : (cls === "current" ? "prochain jalon" : "");
+      return `<div class="mile ${cls}">
+        <div class="mile-dot">${m.done ? svg('<path d="m5 12 5 5 9-10"/>') : ""}</div>
+        <div class="mile-name">${esc(m.label)}</div>
+        ${sub ? `<div class="mile-date">${sub}</div>` : ""}
+      </div>`;
+    }).join("")
+  }</div></div>`;
 }
 
 function cardHtml(s){
   const st = STATUSES[s.status];
-  const isOpen = openIds.has(s.id);
-  const attention = s.blockers.length && s.status!=="done";
-  const meta = [
-    ["Échéance", s.due], ["Demandeur", s.requester], ["Équipes", s.teams],
+  const open = ui.open.has(s.id);
+  const due = dueInfo(s);
+  const hasAlert = s.blockers.length && s.status !== "done";
+  const id = esc(s.id);
+
+  const facts = [
+    `<span class="prio ${s.priority}" title="Priorité ${PRIORITIES[s.priority].label.toLowerCase()}">${PRIORITIES[s.priority].label}</span>`,
+    due ? `<span class="fact${due.late ? " late" : ""}" title="Échéance">${ICON.cal}${esc(due.text)}</span>` : "",
+    s.owner ? `<span class="fact" title="Pilote">${ICON.user}${esc(s.owner)}</span>` : "",
+    hasAlert ? `<span class="fact late" title="${esc(s.blockers.join(" · "))}">${ICON.alert}${plural(s.blockers.length, "point d'attention", "points d'attention")}</span>` : ""
+  ].join("");
+
+  const props = [
+    ["Pilote", s.owner], ["Demandeur", s.requester], ["Équipes", s.teams],
+    ["Échéance", due && due.text], ["Priorité", PRIORITIES[s.priority].label],
     ["Jira", s.jira], ["ServiceNow", s.snow]
-  ].filter(m=>m[1]).map(m=>`<div>${esc(m[0])} : <strong>${esc(m[1])}</strong></div>`).join("");
+  ].filter(p=>p[1]).map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join("");
 
   return `
-  <article class="card${isOpen?" open":""}" data-status="${s.status}" data-id="${esc(s.id)}">
-    <div class="card-head" role="button" tabindex="0" aria-expanded="${isOpen}">
+  <article class="card${open ? " open" : ""}" data-status="${s.status}" data-id="${id}" id="card-${id}">
+    <div class="card-head" role="button" tabindex="0" aria-expanded="${open}" aria-controls="detail-${id}">
       <div class="c-main">
-        <h3 class="title">${esc(s.title)}${attention ? `<span class="flag" title="${s.blockers.length} point(s) d'attention">${ICONS.alert}</span>`:""}</h3>
+        <h3 class="title">${esc(s.title)}</h3>
         ${s.description ? `<p class="desc">${esc(s.description)}</p>` : ""}
+        <div class="facts">${facts}</div>
       </div>
-      <div class="c-status"><span class="col-label">Statut</span><span class="badge">${esc(st.label)}</span></div>
+      <div class="c-status"><span class="col-label">Statut</span><span class="badge">${st.label}</span></div>
       <div class="c-prog"><span class="col-label">Avancement</span>
-        <div class="progress"><div class="track"><div class="fill" data-w="${s.progress}"></div></div><span class="pct">${s.progress} %</span></div>
+        <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${s.progress}" aria-label="Avancement de ${esc(s.title)}">
+          <div class="track"><div class="fill" data-w="${s.progress}"></div></div><span class="pct">${s.progress} %</span>
+        </div>
       </div>
-      <div class="c-next"><span class="col-label">Prochaine étape</span><div class="next">${esc(s.nextStep||"—")}</div></div>
-      <div class="c-links"><span class="col-label">Suivi</span><div class="links">${linkChip("Jira",s.jira,JIRA_BASE_URL)}${linkChip("SNOW",s.snow,SNOW_BASE_URL)}</div></div>
-      <span class="chev" aria-hidden="true">${ICONS.chev}</span>
+      <div class="c-next"><span class="col-label">Prochaine étape</span><p class="next">${esc(s.nextStep || "—")}</p></div>
+      <div class="c-links"><span class="col-label">Suivi</span><div class="links">${linkChip("Jira", s.jira, JIRA_BASE_URL)}${linkChip("SNOW", s.snow, SNOW_BASE_URL)}</div></div>
+      <span class="chev" aria-hidden="true">${ICON.chev}</span>
     </div>
-    <div class="detail"><div class="detail-inner"><div class="detail-body">
-      ${meta ? `<div class="meta">${meta}</div>` : ""}
-      ${s.context ? `<p class="context">${esc(s.context)}</p>` : ""}
-      <div class="blocks">
-        ${listBlock("Travaux réalisés", ICONS.check, s.done, "", "Aucun travail renseigné.")}
-        ${listBlock("Prochaines étapes", ICONS.arrow, s.steps, "", "Aucune étape renseignée.")}
-        ${listBlock("Blocages et points d'attention", ICONS.alert, s.blockers, s.blockers.length?"alert":"")}
-        ${listBlock("Dépendances", ICONS.link, s.dependencies, "", "Aucune dépendance identifiée.")}
+    <div class="detail" id="detail-${id}"><div class="detail-in"><div class="detail-body">
+      <div class="d-top">
+        <div><div class="d-label">Contexte et objectif</div><p class="context">${esc(s.context || s.description || "Aucun contexte renseigné.")}</p></div>
+        ${props ? `<div><div class="d-label">Informations</div><dl class="props">${props}</dl></div>` : ""}
       </div>
-      <div class="detail-actions">
-        <button class="btn sm ghost" type="button" data-edit="${esc(s.id)}">${ICONS.edit}Modifier</button>
-        <button class="btn sm ghost danger" type="button" data-delete="${esc(s.id)}">${ICONS.trash}Supprimer</button>
+      ${milestonesHtml(s.milestones)}
+      <div class="blocks">
+        ${listBlock("Travaux réalisés", ICON.check, s.done, "ok", "Aucun travail renseigné.")}
+        ${listBlock("Prochaines étapes", ICON.arrow, s.steps, "", "Aucune étape renseignée.")}
+        ${listBlock("Blocages et points d'attention", ICON.alert, s.blockers, s.blockers.length ? "alert" : "", "Rien à signaler.")}
+        ${listBlock("Dépendances", ICON.link, s.dependencies, "", "Aucune dépendance identifiée.")}
+      </div>
+      <div class="d-foot">
+        ${s.updatedAt ? `<span class="d-stamp">Sujet mis à jour le ${fmtDate(s.updatedAt, true)}</span>` : ""}
+        <div class="d-actions">
+          <button class="btn sm" type="button" data-edit="${id}">${ICON.edit}Modifier</button>
+          <button class="btn sm ghost danger" type="button" data-delete="${id}">${ICON.trash}Supprimer</button>
+        </div>
       </div>
     </div></div></div>
   </article>`;
 }
 
-function renderLists(){
-  const sorted = [...state.subjects].sort((a,b)=>STATUSES[a.status].order-STATUSES[b.status].order || b.progress-a.progress);
-  for(const cat of ["ito","ext"]){
-    const inCat = sorted.filter(s=>s.category===cat);
-    const shown = filter ? inCat.filter(s=>s.status===filter) : inCat;
-    $("#count-"+cat).textContent = filter ? `${shown.length} / ${inCat.length}` : inCat.length;
-    $("#list-"+cat).innerHTML = shown.length
-      ? shown.map(cardHtml).join("")
-      : `<div class="empty">${filter ? "Aucun sujet avec ce statut dans cette catégorie." : "Aucun sujet pour le moment."}</div>`;
-  }
-  // Animation des barres de progression
-  requestAnimationFrame(()=>requestAnimationFrame(()=>{
-    document.querySelectorAll(".fill").forEach(f=>f.style.width = f.dataset.w + "%");
-  }));
-}
-
-function render(){
-  $("#lastUpdate").textContent = formatDate(state.updatedAt);
-  renderKpis();
-  renderLists();
-}
-
-/* =========================================================
-   6. Interactions
-   ========================================================= */
-// Dépliage d'une carte
-function toggleCard(card){
-  const id = card.dataset.id;
-  const open = !card.classList.contains("open");
+/* ==========================================================================
+   JS 6. INTERACTIONS
+   ========================================================================== */
+function setOpen(card, open){
   card.classList.toggle("open", open);
-  card.querySelector(".card-head").setAttribute("aria-expanded", open);
-  open ? openIds.add(id) : openIds.delete(id);
+  $(".card-head", card).setAttribute("aria-expanded", String(open));
+  open ? ui.open.add(card.dataset.id) : ui.open.delete(card.dataset.id);
+}
+function updateToggleAll(){
+  const cards = $$(".card");
+  const allOpen = cards.length > 0 && cards.every(c=>c.classList.contains("open"));
+  $("#btnToggleAll span").textContent = allOpen ? "Tout replier" : "Tout déplier";
+  $("#btnToggleAll").dataset.mode = allOpen ? "close" : "open";
+}
+function setFilter(k){
+  ui.filter = (k === ui.filter && k !== "all") ? "all" : k;
+  renderKpis(); renderSeg(); renderLists();
+}
+function resetFilters(){ ui.filter = "all"; ui.query = ""; $("#q").value = ""; }
+function goTo(id){
+  resetFilters();
+  ui.open.add(id);
+  render();
+  const card = document.getElementById("card-" + id);
+  if(!card) return;
+  card.scrollIntoView({behavior:"smooth", block:"start"});
+  card.classList.remove("flash"); void card.offsetWidth; card.classList.add("flash");
+}
+function closeMenu(){
+  $("#dataMenu").classList.remove("open");
+  $("#btnData").setAttribute("aria-expanded", "false");
 }
 
 document.addEventListener("click", e=>{
-  const head = e.target.closest(".card-head");
-  if(head){ toggleCard(head.closest(".card")); return; }
+  const t = e.target;
+  if(t.closest("[data-stop]")) return;                       // liens Jira / SNOW : ne déplient pas la carte
 
-  const kpi = e.target.closest(".kpi");
-  if(kpi){ const k = kpi.dataset.filter || null; filter = (filter===k || !k) ? null : k; render(); return; }
+  const head = t.closest(".card-head");
+  if(head){ const c = head.closest(".card"); setOpen(c, !c.classList.contains("open")); updateToggleAll(); return; }
 
-  if(e.target.closest("#clearFilter")){ filter = null; render(); return; }
+  const f = t.closest("[data-filter]");
+  if(f){ setFilter(f.dataset.filter); return; }
 
-  const edit = e.target.closest("[data-edit]");
-  if(edit){ openModal(edit.dataset.edit); return; }
+  const go = t.closest("[data-goto]");
+  if(go){ goTo(go.dataset.goto); return; }
 
-  const del = e.target.closest("[data-delete]");
-  if(del){
-    const s = state.subjects.find(x=>x.id===del.dataset.delete);
-    if(s && confirm(`Supprimer le sujet « ${s.title} » ?`)){
-      state.subjects = state.subjects.filter(x=>x.id!==s.id);
-      saveState(); render(); toast("Sujet supprimé");
-    }
+  if(t.closest("[data-reset-filters]")){ resetFilters(); render(); return; }
+  if(t.closest("[data-add]")){ openModal(null); return; }
+
+  const ed = t.closest("[data-edit]");
+  if(ed){ openModal(ed.dataset.edit); return; }
+
+  const del = t.closest("[data-delete]");
+  if(del){ deleteSubject(del.dataset.delete); return; }
+
+  if(t.closest("#btnData")){
+    const open = !$("#dataMenu").classList.contains("open");
+    $("#dataMenu").classList.toggle("open", open);
+    $("#btnData").setAttribute("aria-expanded", String(open));
     return;
   }
+  const act = t.closest(".menu-item");
+  if(act){ closeMenu(); dataAction(act.dataset.action); return; }
+  if(!t.closest("#dataMenu")) closeMenu();
 
-  // Menu Données
-  const menu = $("#dataMenu");
-  if(e.target.closest("#btnData")){
-    const open = !menu.classList.contains("open");
-    menu.classList.toggle("open", open); $("#btnData").setAttribute("aria-expanded", open); return;
-  }
-  const action = e.target.closest(".menu-list [data-action]");
-  if(action){ menu.classList.remove("open"); dataAction(action.dataset.action); return; }
-  if(!e.target.closest("#dataMenu")) menu.classList.remove("open");
-
-  if(e.target.closest("[data-close]") || e.target.id==="modal") closeModal();
+  if(t.closest("[data-close]") || t.id === "modal") closeModal();
 });
 
 document.addEventListener("keydown", e=>{
-  if((e.key==="Enter"||e.key===" ") && e.target.classList.contains("card-head")){ e.preventDefault(); toggleCard(e.target.closest(".card")); }
-  if(e.key==="Escape"){ closeModal(); $("#dataMenu").classList.remove("open"); }
+  const modalOpen = $("#modal").classList.contains("open");
+  const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
+
+  if((e.key === "Enter" || e.key === " ") && e.target.classList.contains("card-head")){
+    e.preventDefault();
+    const c = e.target.closest(".card"); setOpen(c, !c.classList.contains("open")); updateToggleAll();
+  }
+  if(e.key === "Escape"){ if(modalOpen) closeModal(); closeMenu(); }
+
+  if(!typing && !modalOpen && !e.ctrlKey && !e.metaKey && !e.altKey){
+    if(e.key === "/"){ e.preventDefault(); $("#q").focus(); }
+    if(e.key === "n" || e.key === "N"){ e.preventDefault(); openModal(null); }
+  }
+
+  // Maintien du focus dans la modale (accessibilité clavier)
+  if(e.key === "Tab" && modalOpen){
+    const f = $$("#form input, #form select, #form textarea, #form button").filter(x=>!x.disabled && x.offsetParent);
+    if(e.shiftKey && document.activeElement === f[0]){ e.preventDefault(); f[f.length - 1].focus(); }
+    else if(!e.shiftKey && document.activeElement === f[f.length - 1]){ e.preventDefault(); f[0].focus(); }
+  }
 });
 
-// Export PDF : on déplie tout pour l'impression puis on restaure
-$("#btnPdf").addEventListener("click", ()=>window.print());
-
+let searchTimer;
+$("#q").addEventListener("input", e=>{
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(()=>{ ui.query = e.target.value.trim(); renderLists(); }, 120);
+});
+$("#sort").addEventListener("change", e=>{ ui.sort = e.target.value; renderLists(); });
+$("#btnToggleAll").addEventListener("click", ()=>{
+  const open = $("#btnToggleAll").dataset.mode !== "close";
+  $$(".card").forEach(c=>setOpen(c, open));
+  updateToggleAll();
+});
 $("#btnAdd").addEventListener("click", ()=>openModal(null));
 
-/* ---------- Export / import / réinitialisation ---------- */
-function dataAction(a){
-  if(a==="export"){
-    const payload = {app:"ito-dashboard", version:1, exportedAt:new Date().toISOString(), updatedAt:state.updatedAt, subjects:state.subjects};
-    const blob = new Blob([JSON.stringify(payload,null,2)], {type:"application/json"});
+// Export PDF : la feuille de style d'impression déplie toutes les cartes
+$("#btnPdf").addEventListener("click", ()=>window.print());
+window.addEventListener("beforeprint", ()=>{
+  $$(".fill").forEach(f=>{ f.style.width = f.dataset.w + "%"; });
+  $("#printStamp").textContent = "Édité le " + fmtDate(new Date().toISOString(), true);
+});
+
+function deleteSubject(id){
+  const s = state.subjects.find(x=>x.id === id);
+  if(!s) return;
+  if(!confirm(`Supprimer définitivement le sujet « ${s.title} » ?\n\nAstuce : exportez vos données avant si vous souhaitez pouvoir revenir en arrière.`)) return;
+  state.subjects = state.subjects.filter(x=>x.id !== id);
+  ui.open.delete(id);
+  saveState(); render(); toast("Sujet supprimé");
+}
+
+/* ==========================================================================
+   JS 7. EXPORT / IMPORT / RÉINITIALISATION
+   ========================================================================== */
+function dataAction(action){
+  if(action === "export"){
+    const payload = {app:"ito-dashboard", version:2, exportedAt:new Date().toISOString(), updatedAt:state.updatedAt, subjects:state.subjects};
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {type:"application/json"});
     const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url; a.download = `suivi-ito-${new Date().toISOString().slice(0,10)}.json`;
+    const a = Object.assign(document.createElement("a"), {href:url, download:`suivi-ito-${new Date().toISOString().slice(0,10)}.json`});
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(()=>URL.revokeObjectURL(url), 1000);
     toast("Données exportées");
   }
-  if(a==="import") $("#importFile").click();
-  if(a==="reset" && confirm("Remplacer toutes les données par les données d'origine du fichier ?")){
+  if(action === "import") $("#importFile").click();
+  if(action === "reset" && confirm("Remplacer toutes les données par les données d'origine du fichier ?\nLes modifications locales seront perdues.")){
     state = {subjects:clone(DEFAULT_SUBJECTS).map(normalize), updatedAt:null};
-    try{localStorage.removeItem(STORAGE_KEY)}catch(e){}
-    filter = null; openIds.clear(); render(); toast("Données d'origine restaurées");
+    try{ [STORAGE_KEY, ...LEGACY_KEYS].forEach(k=>localStorage.removeItem(k)); }catch(e){}
+    resetFilters(); ui.open.clear();
+    render(); toast("Données d'origine restaurées");
   }
 }
 
 $("#importFile").addEventListener("change", e=>{
-  const file = e.target.files[0]; e.target.value = "";
+  const file = e.target.files[0];
+  e.target.value = "";
   if(!file) return;
   const reader = new FileReader();
-  reader.onload = () => {
+  reader.onload = ()=>{
+    let list;
     try{
       const data = JSON.parse(reader.result);
-      const list = Array.isArray(data) ? data : data.subjects;
+      list = Array.isArray(data) ? data : data && data.subjects;
       if(!Array.isArray(list)) throw new Error("format");
-      state.subjects = list.map(normalize);
-      saveState(); filter = null; openIds.clear(); render();
-      toast(`${list.length} sujet(s) importé(s)`);
-    }catch(err){ alert("Fichier invalide : un export JSON de ce tableau de bord est attendu."); }
+    }catch(err){
+      alert("Fichier invalide : un export JSON de ce tableau de bord est attendu.");
+      return;
+    }
+    if(!confirm(`Importer ${plural(list.length, "sujet", "sujets")} ? Les sujets actuels seront remplacés.`)) return;
+    state.subjects = list.map(normalize);
+    saveState(); resetFilters(); ui.open.clear(); render();
+    toast(plural(list.length, "sujet importé", "sujets importés"));
   };
   reader.readAsText(file);
 });
 
-/* ---------- Modale ajout / modification ---------- */
+/* ==========================================================================
+   JS 8. FORMULAIRE AJOUT / MODIFICATION
+   ========================================================================== */
 const form = $("#form");
-$("#f-status").innerHTML = Object.entries(STATUSES)
-  .sort((a,b)=>["todo","progress","waiting","blocked","done"].indexOf(a[0])-["todo","progress","waiting","blocked","done"].indexOf(b[0]))
-  .map(([k,v])=>`<option value="${k}">${v.label}</option>`).join("");
-$("#f-progress").addEventListener("input", e=>$("#f-progress-out").textContent = e.target.value + " %");
+$("#f-status").innerHTML = STATUS_FLOW.map(k=>`<option value="${k}">${STATUSES[k].label}</option>`).join("");
+$("#f-progress").addEventListener("input", e=>{ $("#f-progress-out").textContent = e.target.value + " %"; });
+$("#f-status").addEventListener("change", e=>{
+  if(e.target.value === "done"){ form.elements.progress.value = 100; $("#f-progress-out").textContent = "100 %"; }
+});
 
 function openModal(id){
+  const s = id ? state.subjects.find(x=>x.id === id) : normalize({category:"ito", status:"todo", priority:"moyenne"});
+  if(!s) return;
   editingId = id;
-  const s = id ? state.subjects.find(x=>x.id===id) : normalize({category: filter ? "ito" : "ito", status:"todo"});
-  $("#modalTitle").textContent = id ? "Modifier le sujet" : "Ajouter un sujet";
+  lastFocus = document.activeElement;
   const f = form.elements;
-  f.title.value = id ? s.title : ""; f.description.value = s.description; f.category.value = s.category;
-  f.status.value = s.status; f.progress.value = s.progress; $("#f-progress-out").textContent = s.progress + " %";
-  f.due.value = s.due; f.nextStep.value = s.nextStep; f.requester.value = s.requester; f.teams.value = s.teams;
-  f.jira.value = s.jira; f.snow.value = s.snow; f.context.value = s.context;
-  f.done.value = s.done.join("\n"); f.steps.value = s.steps.join("\n");
+  $("#modalTitle").textContent = id ? "Modifier le sujet" : "Ajouter un sujet";
+  f.title.value = id ? s.title : "";
+  f.title.removeAttribute("aria-invalid");
+  f.description.value = s.description;    f.category.value = s.category;
+  f.status.value = s.status;              f.progress.value = s.progress;
+  $("#f-progress-out").textContent = s.progress + " %";
+  f.priority.value = s.priority;          f.nextStep.value = s.nextStep;
+  f.dueDate.value = s.dueDate;            f.dueLabel.value = s.dueLabel;
+  f.owner.value = s.owner;                f.requester.value = s.requester;
+  f.teams.value = s.teams;                f.jira.value = s.jira;     f.snow.value = s.snow;
+  f.context.value = s.context;            f.milestones.value = milestonesToText(s.milestones);
+  f.done.value = s.done.join("\n");       f.steps.value = s.steps.join("\n");
   f.blockers.value = s.blockers.join("\n"); f.dependencies.value = s.dependencies.join("\n");
   $("#modal").classList.add("open");
-  setTimeout(()=>f.title.focus(), 50);
+  $("#modal").setAttribute("aria-hidden", "false");
+  document.body.style.overflow = "hidden";
+  setTimeout(()=>f.title.focus(), 60);
 }
-function closeModal(){ $("#modal").classList.remove("open"); editingId = null; }
+function closeModal(){
+  if(!$("#modal").classList.contains("open")) return;
+  $("#modal").classList.remove("open");
+  $("#modal").setAttribute("aria-hidden", "true");
+  document.body.style.overflow = "";
+  editingId = null;
+  if(lastFocus && document.contains(lastFocus)) lastFocus.focus();
+}
 
 form.addEventListener("submit", e=>{
   e.preventDefault();
   const f = form.elements;
-  if(!f.title.value.trim()){ f.title.focus(); f.title.style.borderColor = "var(--s-blocked)"; return; }
-  f.title.style.borderColor = "";
-  let progress = Number(f.progress.value);
-  if(f.status.value==="done") progress = 100;   // un sujet terminé est à 100 %
-  const data = normalize({
-    id: editingId || undefined,
-    category:f.category.value, title:f.title.value.trim(), description:f.description.value.trim(),
-    status:f.status.value, progress, nextStep:f.nextStep.value.trim(), due:f.due.value.trim(),
-    requester:f.requester.value.trim(), teams:f.teams.value.trim(), jira:f.jira.value.trim(), snow:f.snow.value.trim(),
-    context:f.context.value.trim(), done:f.done.value, steps:f.steps.value, blockers:f.blockers.value, dependencies:f.dependencies.value
-  });
-  if(editingId){
-    state.subjects = state.subjects.map(x=>x.id===editingId ? data : x);
-    toast("Sujet mis à jour");
-  }else{
-    state.subjects.push(data); openIds.add(data.id);
-    toast("Sujet ajouté");
+  if(!f.title.value.trim()){
+    f.title.setAttribute("aria-invalid", "true");
+    f.title.focus();
+    toast("Le titre est obligatoire");
+    return;
   }
-  saveState(); closeModal(); render();
+  const isNew = !editingId;
+  const data = normalize({
+    id: editingId || uid(),
+    category:f.category.value, title:f.title.value, description:f.description.value,
+    status:f.status.value, progress:f.progress.value, priority:f.priority.value,
+    nextStep:f.nextStep.value, dueDate:f.dueDate.value, dueLabel:f.dueLabel.value,
+    owner:f.owner.value, requester:f.requester.value, teams:f.teams.value,
+    jira:f.jira.value, snow:f.snow.value, context:f.context.value,
+    milestones:f.milestones.value, done:f.done.value, steps:f.steps.value,
+    blockers:f.blockers.value, dependencies:f.dependencies.value,
+    updatedAt:new Date().toISOString()
+  });
+  state.subjects = isNew ? [...state.subjects, data] : state.subjects.map(x=>x.id === data.id ? data : x);
+  saveState();
+  closeModal();
+  goTo(data.id);
+  toast(isNew ? "Sujet ajouté" : "Sujet mis à jour");
 });
 
-/* ---------- Impression : déplier toutes les cartes ---------- */
-window.addEventListener("beforeprint", ()=>document.querySelectorAll(".fill").forEach(f=>f.style.width=f.dataset.w+"%"));
-
-/* =========================================================
-   7. Démarrage
-   ========================================================= */
+/* ---------- Démarrage ---------- */
 render();
 </script>
 </body>
