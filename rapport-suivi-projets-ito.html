@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rapport de suivi des projets et demandes IT Operations</title>
+<!--
+  Rapport de suivi des projets et demandes IT Operations
+  -------------------------------------------------------
+  Fichier autonome : HTML + CSS + JavaScript vanilla, aucune dépendance.
+  Ouvrir directement dans Edge ou Chrome.
+
+  Maintenance :
+  - Les données de départ sont dans le tableau DEFAULT_SUBJECTS (section JS « 2. Données »).
+  - Les modifications faites dans l'interface sont enregistrées dans le navigateur
+    (localStorage). Utiliser « Données > Exporter » pour les sauvegarder en JSON
+    et « Importer » pour les recharger sur un autre poste.
+  - Renseigner JIRA_BASE_URL / SNOW_BASE_URL pour que les références courtes
+    (ex. PJTCLOUD-994, RITM0012345) deviennent des liens cliquables.
+-->
+<style>
+/* =========================================================
+   1. Variables de thème
+   ========================================================= */
+:root{
+  --bg:#f3f5f8;
+  --card:#ffffff;
+  --line:#e2e7ee;
+  --line-strong:#cfd7e2;
+  --ink:#1d2939;
+  --muted:#667085;
+  --navy:#14284b;
+  --navy-2:#1f3a68;
+  --navy-soft:#eef2f8;
+
+  /* Statuts : teintes discrètes (texte foncé / fond pâle / barre) */
+  --s-todo:#5f6b7a;     --s-todo-bg:#eef0f3;   --s-todo-bar:#98a2b3;
+  --s-progress:#1f5fae; --s-progress-bg:#e8f0fb;--s-progress-bar:#3b7dd8;
+  --s-done:#18794e;     --s-done-bg:#e6f4ec;   --s-done-bar:#32a06b;
+  --s-blocked:#b42318;  --s-blocked-bg:#fdecea;--s-blocked-bar:#d9483b;
+  --s-waiting:#a15c07;  --s-waiting-bg:#fdf1e1;--s-waiting-bar:#e0912f;
+
+  --radius:10px;
+  --shadow:0 1px 2px rgba(16,24,40,.04),0 1px 3px rgba(16,24,40,.06);
+  --shadow-hover:0 4px 14px rgba(16,24,40,.08);
+  --font:"Segoe UI",-apple-system,BlinkMacSystemFont,"Inter",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+
+/* =========================================================
+   2. Base
+   ========================================================= */
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 var(--font)}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:inherit}
+.container{max-width:1180px;margin:0 auto;padding:0 28px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+svg.ico{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* =========================================================
+   3. En-tête
+   ========================================================= */
+.header{background:var(--card);border-bottom:1px solid var(--line)}
+.header .container{display:flex;align-items:flex-start;justify-content:space-between;gap:24px;padding-top:28px;padding-bottom:24px;flex-wrap:wrap}
+.eyebrow{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--navy-2);margin-bottom:6px}
+h1{margin:0;font-size:24px;line-height:1.25;color:var(--navy);letter-spacing:-.01em}
+.subtitle{margin:6px 0 0;color:var(--muted)}
+.updated{display:inline-flex;align-items:center;gap:6px;margin-top:12px;font-size:12.5px;color:var(--muted)}
+.updated strong{color:var(--ink);font-weight:600}
+.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+
+.btn{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 14px;border-radius:8px;border:1px solid var(--line-strong);background:var(--card);cursor:pointer;font-size:13px;font-weight:600;transition:background .15s,border-color .15s,box-shadow .15s;white-space:nowrap;text-decoration:none}
+.btn:hover{background:#f8fafc;border-color:#b9c3d0}
+.btn:focus-visible,.card-head:focus-visible,.kpi:focus-visible{outline:2px solid var(--navy-2);outline-offset:2px}
+.btn.primary{background:var(--navy);border-color:var(--navy);color:#fff}
+.btn.primary:hover{background:var(--navy-2)}
+.btn.ghost{border-color:transparent;background:transparent}
+.btn.ghost:hover{background:var(--navy-soft)}
+.btn.danger{color:var(--s-blocked)}
+.btn.sm{height:30px;padding:0 10px;font-size:12.5px}
+.btn[aria-disabled="true"]{opacity:.45;pointer-events:none}
+
+/* Menu déroulant Données */
+.menu{position:relative}
+.menu-list{position:absolute;right:0;top:42px;min-width:210px;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(16,24,40,.12);padding:6px;display:none;z-index:20}
+.menu.open .menu-list{display:block;animation:fade .15s ease}
+.menu-list button{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;padding:9px 10px;border-radius:6px;text-align:left;cursor:pointer;font-size:13px}
+.menu-list button:hover{background:var(--navy-soft)}
+.menu-list hr{border:0;border-top:1px solid var(--line);margin:6px 4px}
+
+/* =========================================================
+   4. Indicateurs
+   ========================================================= */
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin:26px 0 8px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow);cursor:pointer;text-align:left;transition:border-color .15s,box-shadow .15s,transform .15s;position:relative;overflow:hidden}
+.kpi::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--k,var(--navy))}
+.kpi:hover{box-shadow:var(--shadow-hover);transform:translateY(-1px)}
+.kpi.active{border-color:var(--k,var(--navy));box-shadow:0 0 0 1px var(--k,var(--navy))}
+.kpi-label{font-size:12.5px;color:var(--muted);font-weight:600}
+.kpi-value{font-size:28px;font-weight:700;color:var(--navy);line-height:1.15;margin-top:4px;font-variant-numeric:tabular-nums}
+.filter-note{min-height:22px;font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:8px}
+.filter-note button{border:0;background:none;color:var(--navy-2);font-weight:600;cursor:pointer;padding:0;text-decoration:underline}
+
+/* =========================================================
+   5. Sections et cartes horizontales (UN PROJET = UNE LIGNE)
+   ========================================================= */
+.section{margin:22px 0 34px}
+.section-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.section-head h2{margin:0;font-size:17px;color:var(--navy);display:flex;align-items:center;gap:10px}
+.count{font-size:12px;font-weight:600;color:var(--muted);background:var(--navy-soft);border-radius:999px;padding:2px 9px}
+.section-desc{margin:0;color:var(--muted);font-size:13px}
+.list{display:flex;flex-direction:column;gap:12px} /* une seule colonne, toujours */
+.empty{background:var(--card);border:1px dashed var(--line-strong);border-radius:var(--radius);padding:22px;text-align:center;color:var(--muted)}
+
+.card{width:100%;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);transition:box-shadow .2s,border-color .2s;position:relative}
+.card::before{content:"";position:absolute;left:-1px;top:-1px;bottom:-1px;width:4px;border-radius:var(--radius) 0 0 var(--radius);background:var(--bar)}
+.card:hover{box-shadow:var(--shadow-hover)}
+.card.open{border-color:var(--line-strong)}
+
+/* Ligne principale : titre+description | statut | progression | prochaine étape | liens | chevron */
+.card-head{display:grid;grid-template-columns:minmax(230px,2.1fr) 118px minmax(150px,1.1fr) minmax(190px,1.6fr) 128px 28px;align-items:center;gap:22px;padding:18px 20px 18px 24px;cursor:pointer;border-radius:var(--radius)}
+.title{font-size:15px;font-weight:650;color:var(--navy);margin:0;line-height:1.3}
+.desc{margin:3px 0 0;font-size:13px;color:var(--muted);line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.col-label{display:block;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#98a2b3;margin-bottom:5px}
+
+.badge{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;color:var(--fg);background:var(--bgc);white-space:nowrap}
+.badge::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--bar)}
+
+.progress{display:flex;align-items:center;gap:10px}
+.track{flex:1;height:7px;border-radius:999px;background:#edf0f4;overflow:hidden}
+.fill{height:100%;border-radius:999px;background:var(--bar);width:0;transition:width .7s cubic-bezier(.2,.7,.2,1)}
+.pct{font-size:13px;font-weight:650;color:var(--ink);min-width:38px;text-align:right;font-variant-numeric:tabular-nums}
+
+.next{font-size:13px;color:var(--ink);line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.links{display:flex;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 10px;border:1px solid var(--line);border-radius:7px;font-size:12px;font-weight:600;color:var(--navy-2);background:#fff;text-decoration:none;transition:background .15s,border-color .15s}
+.chip:hover{background:var(--navy-soft);border-color:var(--line-strong)}
+.chip.off{color:#b4bcc8;border-style:dashed;cursor:default}
+.chip.off:hover{background:#fff;border-color:var(--line)}
+.chev{width:28px;height:28px;border-radius:7px;display:grid;place-items:center;color:var(--muted);transition:transform .25s,background .15s}
+.card-head:hover .chev{background:var(--navy-soft)}
+.card.open .chev{transform:rotate(180deg)}
+
+/* Couleurs par statut */
+[data-status="todo"]    {--fg:var(--s-todo);    --bgc:var(--s-todo-bg);    --bar:var(--s-todo-bar)}
+[data-status="progress"]{--fg:var(--s-progress);--bgc:var(--s-progress-bg);--bar:var(--s-progress-bar)}
+[data-status="done"]    {--fg:var(--s-done);    --bgc:var(--s-done-bg);    --bar:var(--s-done-bar)}
+[data-status="blocked"] {--fg:var(--s-blocked); --bgc:var(--s-blocked-bg); --bar:var(--s-blocked-bar)}
+[data-status="waiting"] {--fg:var(--s-waiting); --bgc:var(--s-waiting-bg); --bar:var(--s-waiting-bar)}
+
+/* Vue détaillée (dépliée) */
+.detail{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s ease}
+.card.open .detail{grid-template-rows:1fr}
+.detail-inner{overflow:hidden}
+.detail-body{border-top:1px solid var(--line);margin:0 20px 0 24px;padding:20px 0 18px}
+.meta{display:flex;flex-wrap:wrap;gap:8px 28px;margin-bottom:18px;font-size:13px}
+.meta div{color:var(--muted)}
+.meta strong{color:var(--ink);font-weight:600}
+.blocks{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.block{background:#fafbfc;border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.block h3{margin:0 0 8px;font-size:12.5px;font-weight:700;color:var(--navy);display:flex;align-items:center;gap:7px}
+.block ul{margin:0;padding-left:18px}
+.block li{margin:3px 0;font-size:13px}
+.block .none{color:#98a2b3;font-size:13px;margin:0}
+.block.alert{background:#fffaf7;border-color:#f4d9cf}
+.block.alert h3{color:var(--s-blocked)}
+.context{margin:0 0 16px;font-size:13.5px;color:var(--ink);max-width:900px}
+.detail-actions{display:flex;justify-content:flex-end;gap:6px;margin-top:14px}
+
+/* Point d'attention sur la carte fermée */
+.flag{display:inline-flex;align-items:center;gap:4px;margin-left:8px;font-size:11px;font-weight:700;color:var(--s-blocked);vertical-align:middle}
+
+/* =========================================================
+   6. Fenêtre modale (ajout / modification)
+   ========================================================= */
+.modal{position:fixed;inset:0;background:rgba(15,23,42,.42);display:none;align-items:flex-start;justify-content:center;padding:40px 16px;z-index:50;overflow:auto}
+.modal.open{display:flex;animation:fade .18s ease}
+.dialog{background:#fff;border-radius:14px;width:100%;max-width:760px;box-shadow:0 24px 60px rgba(15,23,42,.25);animation:rise .22s ease}
+.dialog-head{display:flex;justify-content:space-between;align-items:center;padding:18px 22px;border-bottom:1px solid var(--line)}
+.dialog-head h2{margin:0;font-size:17px;color:var(--navy)}
+.dialog-body{padding:18px 22px;display:grid;grid-template-columns:1fr 1fr;gap:14px 16px}
+.dialog-foot{display:flex;justify-content:flex-end;gap:8px;padding:14px 22px;border-top:1px solid var(--line);background:#fafbfc;border-radius:0 0 14px 14px}
+.field{display:flex;flex-direction:column;gap:5px}
+.field.full{grid-column:1/-1}
+.field label{font-size:12.5px;font-weight:600;color:var(--ink)}
+.field small{color:var(--muted);font-weight:400}
+.field input,.field select,.field textarea{border:1px solid var(--line-strong);border-radius:8px;padding:8px 10px;background:#fff;outline:none;transition:border-color .15s,box-shadow .15s}
+.field textarea{min-height:74px;resize:vertical}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--navy-2);box-shadow:0 0 0 3px rgba(31,58,104,.12)}
+.range-row{display:flex;align-items:center;gap:10px}
+.range-row input[type=range]{flex:1;padding:0;border:0;accent-color:var(--navy)}
+.range-row output{min-width:42px;font-weight:650;text-align:right}
+
+/* Notification */
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--navy);color:#fff;padding:10px 16px;border-radius:9px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:60}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+.footer{color:var(--muted);font-size:12px;padding:6px 0 40px}
+
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* =========================================================
+   7. Adaptation écrans réduits (la carte reste sur une ligne pleine largeur)
+   ========================================================= */
+@media (max-width:1020px){
+  .kpis{grid-template-columns:repeat(3,1fr)}
+  .card-head{grid-template-columns:1fr 118px 28px;grid-template-areas:"main status chev" "prog prog prog" "next next next" "links links links";row-gap:12px}
+  .c-main{grid-area:main}.c-status{grid-area:status}.c-prog{grid-area:prog}.c-next{grid-area:next}.c-links{grid-area:links}.chev{grid-area:chev}
+}
+@media (max-width:640px){
+  .container{padding:0 16px}
+  .kpis{grid-template-columns:repeat(2,1fr)}
+  .blocks,.dialog-body{grid-template-columns:1fr}
+  .card-head{grid-template-columns:1fr 28px;grid-template-areas:"main chev" "status status" "prog prog" "next next" "links links"}
+}
+
+/* =========================================================
+   8. Impression / export PDF : toutes les cartes dépliées
+   ========================================================= */
+@media print{
+  @page{size:A4 landscape;margin:12mm}
+  body{background:#fff;font-size:11.5px}
+  .actions,.chev,.detail-actions,.filter-note,.modal,.toast{display:none!important}
+  .header{border-bottom:2px solid var(--navy)}
+  .container{max-width:none;padding:0}
+  .kpi,.card{box-shadow:none}
+  .kpi{cursor:default}
+  .card{break-inside:avoid;page-break-inside:avoid}
+  .detail{grid-template-rows:1fr!important}
+  .card-head{grid-template-columns:minmax(200px,2fr) 110px minmax(130px,1fr) minmax(170px,1.6fr) 128px;gap:16px}
+  .fill{transition:none}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+
+<!-- ===================== A. EN-TÊTE ===================== -->
+<header class="header">
+  <div class="container">
+    <div>
+      <div class="eyebrow">DSI · IT Operations</div>
+      <h1>Rapport de suivi des projets et demandes IT Operations</h1>
+      <p class="subtitle">Suivi des activités, avancement et points d'attention.</p>
+      <div class="updated">
+        <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        Dernière mise à jour : <strong id="lastUpdate">—</strong>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn" id="btnPdf" type="button" title="Imprimer ou enregistrer en PDF">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg>
+        Export PDF
+      </button>
+      <div class="menu" id="dataMenu">
+        <button class="btn" id="btnData" type="button" aria-haspopup="true" aria-expanded="false">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M12 3v12m0 0-4-4m4 4 4-4"/><path d="M4 17v3h16v-3"/></svg>
+          Données
+        </button>
+        <div class="menu-list" role="menu">
+          <button type="button" data-action="export" role="menuitem">
+            <svg class="ico" viewBox="0 0 24 24"><path d="M12 15V3m0 0 4 4m-4-4-4 4"/><path d="M4 17v3h16v-3"/></svg>Exporter (JSON)</button>
+          <button type="button" data-action="import" role="menuitem">
+            <svg class="ico" viewBox="0 0 24 24"><path d="M12 3v12m0 0-4-4m4 4 4-4"/><path d="M4 17v3h16v-3"/></svg>Importer (JSON)</button>
+          <hr>
+          <button type="button" data-action="reset" role="menuitem">
+            <svg class="ico" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>Restaurer les données d'origine</button>
+        </div>
+        <input type="file" id="importFile" accept="application/json,.json" class="sr-only">
+      </div>
+      <button class="btn primary" id="btnAdd" type="button">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+        Ajouter un sujet
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+  <!-- ===================== B. INDICATEURS ===================== -->
+  <section class="kpis" id="kpis" aria-label="Indicateurs de synthèse"></section>
+  <div class="filter-note" id="filterNote"></div>
+
+  <!-- ===================== C. LISTE DES SUJETS ===================== -->
+  <section class="section" aria-labelledby="h-ito">
+    <div class="section-head">
+      <h2 id="h-ito">Projets ITO <span class="count" id="count-ito">0</span></h2>
+      <p class="section-desc">Projets internes pilotés dans le cadre des activités IT Operations.</p>
+    </div>
+    <div class="list" id="list-ito"></div>
+  </section>
+
+  <section class="section" aria-labelledby="h-ext">
+    <div class="section-head">
+      <h2 id="h-ext">Demandes externes <span class="count" id="count-ext">0</span></h2>
+      <p class="section-desc">Demandes d'autres équipes nécessitant une intervention ou une coordination ITO.</p>
+    </div>
+    <div class="list" id="list-ext"></div>
+  </section>
+
+  <p class="footer">Cliquez sur un sujet pour afficher le détail. Les modifications sont enregistrées dans ce navigateur ; utilisez « Données &gt; Exporter » pour les conserver ou les partager.</p>
+</main>
+
+<!-- ===================== MODALE AJOUT / MODIFICATION ===================== -->
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <form class="dialog" id="form" novalidate>
+    <div class="dialog-head">
+      <h2 id="modalTitle">Ajouter un sujet</h2>
+      <button class="btn ghost sm" type="button" data-close aria-label="Fermer">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="dialog-body">
+      <div class="field full"><label for="f-title">Titre du projet *</label><input id="f-title" name="title" required maxlength="120"></div>
+      <div class="field full"><label for="f-desc">Description courte <small>(une phrase)</small></label><input id="f-desc" name="description" maxlength="200"></div>
+      <div class="field"><label for="f-cat">Catégorie</label>
+        <select id="f-cat" name="category"><option value="ito">Projet ITO</option><option value="ext">Demande externe</option></select></div>
+      <div class="field"><label for="f-status">Statut</label>
+        <select id="f-status" name="status"></select></div>
+      <div class="field"><label for="f-progress">Avancement</label>
+        <div class="range-row"><input type="range" id="f-progress" name="progress" min="0" max="100" step="5" value="0"><output id="f-progress-out">0 %</output></div></div>
+      <div class="field"><label for="f-due">Échéance cible <small>(texte libre)</small></label><input id="f-due" name="due" placeholder="ex. Janvier 2027"></div>
+      <div class="field full"><label for="f-next">Prochaine étape</label><input id="f-next" name="nextStep" maxlength="160"></div>
+      <div class="field"><label for="f-owner">Demandeur / sponsor</label><input id="f-owner" name="requester"></div>
+      <div class="field"><label for="f-team">Équipes impliquées</label><input id="f-team" name="teams"></div>
+      <div class="field"><label for="f-jira">Jira <small>(URL ou clé, ex. PJTCLOUD-994)</small></label><input id="f-jira" name="jira"></div>
+      <div class="field"><label for="f-snow">ServiceNow <small>(URL ou n°)</small></label><input id="f-snow" name="snow"></div>
+      <div class="field full"><label for="f-context">Contexte</label><textarea id="f-context" name="context"></textarea></div>
+      <div class="field"><label for="f-done">Travaux réalisés <small>(un par ligne)</small></label><textarea id="f-done" name="done"></textarea></div>
+      <div class="field"><label for="f-steps">Prochaines étapes <small>(une par ligne)</small></label><textarea id="f-steps" name="steps"></textarea></div>
+      <div class="field"><label for="f-blockers">Blocages / points d'attention <small>(un par ligne)</small></label><textarea id="f-blockers" name="blockers"></textarea></div>
+      <div class="field"><label for="f-deps">Dépendances <small>(une par ligne)</small></label><textarea id="f-deps" name="dependencies"></textarea></div>
+    </div>
+    <div class="dialog-foot">
+      <button class="btn" type="button" data-close>Annuler</button>
+      <button class="btn primary" type="submit">Enregistrer</button>
+    </div>
+  </form>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+/* =========================================================
+   1. Configuration
+   ========================================================= */
+// Adresse de base pour transformer une clé Jira (ex. PJTCLOUD-994) en lien.
+// Exemple : "https://lefebvre-dalloz.atlassian.net/browse/"  — à adapter.
+const JIRA_BASE_URL = "";
+// Adresse de base ServiceNow pour une référence courte (ex. RITM0012345).
+// Exemple : "https://instance.service-now.com/nav_to.do?uri=task.do?sysparm_query=number="  — à adapter.
+const SNOW_BASE_URL = "";
+
+const STORAGE_KEY = "ito-dashboard-v1";
+
+// Statuts : libellé affiché et ordre de tri (les sujets qui demandent de l'attention en premier)
+const STATUSES = {
+  blocked:  {label:"Bloqué",     order:0},
+  waiting:  {label:"En attente", order:1},
+  progress: {label:"En cours",   order:2},
+  todo:     {label:"À démarrer", order:3},
+  done:     {label:"Terminé",    order:4}
+};
+
+/* =========================================================
+   2. Données de départ (modifiables ici ou via l'interface)
+   Champs : id, category ("ito"|"ext"), title, description, status,
+   progress (0-100), nextStep, due, requester, teams, jira, snow,
+   context, done[], steps[], blockers[], dependencies[]
+   ========================================================= */
+const DEFAULT_SUBJECTS = [
+  {
+    id:"bastion", category:"ito",
+    title:"Mise en place d'un Bastion d'administration (Guacamole)",
+    description:"Centraliser et tracer les accès d'administration aux serveurs via un bastion unique.",
+    status:"progress", progress:35,
+    nextStep:"Lancer le pilote avec 2 à 3 administrateurs et valider les journaux.",
+    due:"Janvier 2027 (à confirmer)", requester:"DSI – Sécurité", teams:"ITO, Sécurité, R&D, Réseau",
+    jira:"", snow:"",
+    context:"Les administrateurs accèdent aux serveurs via VPN avec des connexions directes possibles. Le bastion doit devenir le point de passage obligatoire, avec des sessions tracées.",
+    done:["POC Apache Guacamole instancié et socle configuré","Point « Next Steps » tenu : orientations sur la journalisation exprimées","Invitation au point de suivi envoyée"],
+    steps:["Pilote avec 2 à 3 administrateurs","Essais : journaux sans mots de passe, enregistrements S3","Présentation R&D puis passage ARB 0","Préparer les environnements PPD et PROD","Construire le rétroplanning vers janvier"],
+    blockers:["Aucune décision d'architecture actée à ce stade","Cas AWS / Teleport non arbitré"],
+    dependencies:["Validation R&D et ARB 0","Équipe Réseau pour fermer les accès de contournement"]
+  },
+  {
+    id:"vault", category:"ito",
+    title:"Gestion centralisée des secrets (HashiCorp Vault)",
+    description:"Remplacer les secrets dispersés par un coffre central, audité et intégré aux pipelines.",
+    status:"todo", progress:10,
+    nextStep:"Organiser l'atelier de cadrage et l'inventaire des secrets existants.",
+    due:"À définir", requester:"ITO", teams:"ITO, Sécurité, DevOps",
+    jira:"", snow:"",
+    context:"Des secrets sont aujourd'hui stockés dans les outils CI/CD, des fichiers de configuration ou des variables locales. Vault doit fournir un point unique avec politiques d'accès et traçabilité.",
+    done:["Dossier de préparation rédigé (notions, architectures, démarche)"],
+    steps:["Cadrage et inventaire","Choix d'architecture (géré, VM ou Kubernetes)","Environnement pilote","Intégration d'un premier pipeline"],
+    blockers:[],
+    dependencies:["Choix d'hébergement","Standardisation des pipelines CI/CD"]
+  },
+  {
+    id:"cicd", category:"ito",
+    title:"Modernisation CI/CD – Pipeline standard",
+    description:"Définir et déployer un modèle de pipeline commun à l'ensemble des applications.",
+    status:"progress", progress:50,
+    nextStep:"Valider le modèle de pipeline standard avec les équipes de développement.",
+    due:"À confirmer", requester:"DSI", teams:"ITO, DevOps, équipes applicatives",
+    jira:"", snow:"",
+    context:"Les pipelines actuels sont hétérogènes selon les équipes. L'objectif est un socle standard, plus simple à maintenir et à sécuriser.",
+    done:["État des lieux des pipelines existants","Tableau de suivi d'avancement par application"],
+    steps:["Valider le modèle standard","Migrer une première application pilote","Généraliser par vagues"],
+    blockers:[],
+    dependencies:["Disponibilité des équipes applicatives"]
+  },
+  {
+    id:"droits", category:"ext",
+    title:"Automatisation des ouvertures de droits",
+    description:"Automatiser le traitement des demandes d'ouverture de droits reçues via ServiceNow.",
+    status:"waiting", progress:40,
+    nextStep:"Obtenir l'arbitrage sur le périmètre de la première vague.",
+    due:"À confirmer", requester:"Équipe Cloud", teams:"ITO, Cloud, Support",
+    jira:"PJTCLOUD-994", snow:"",
+    context:"Les ouvertures de droits sont aujourd'hui traitées manuellement à partir de tickets ServiceNow, ce qui génère des délais et des erreurs de saisie.",
+    done:["Rapport de pilotage établi","Sous-tâches Jira créées (PJTCLOUD-995 à PJTCLOUD-1001)"],
+    steps:["Arbitrage du périmètre","Spécification du flux ServiceNow","Développement et tests de l'automatisation"],
+    blockers:["En attente d'arbitrage sur le périmètre"],
+    dependencies:["Équipe ServiceNow pour l'intégration"]
+  },
+  {
+    id:"exemple-ext", category:"ext",
+    title:"Exemple – Demande externe à compléter",
+    description:"Sujet d'exemple : modifiez-le ou supprimez-le depuis la vue détaillée.",
+    status:"todo", progress:0,
+    nextStep:"Qualifier la demande avec l'équipe demandeuse.",
+    due:"", requester:"", teams:"",
+    jira:"", snow:"",
+    context:"", done:[], steps:[], blockers:[], dependencies:[]
+  }
+];
+
+/* =========================================================
+   3. État et persistance
+   ========================================================= */
+let state = loadState();
+let filter = null;           // statut filtré via les indicateurs (null = tous)
+const openIds = new Set();   // cartes dépliées
+let editingId = null;
+
+function clone(o){return JSON.parse(JSON.stringify(o))}
+
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw){
+      const s = JSON.parse(raw);
+      if(s && Array.isArray(s.subjects)) return {subjects:s.subjects.map(normalize), updatedAt:s.updatedAt||null};
+    }
+  }catch(e){/* stockage indisponible : on repart des données par défaut */}
+  return {subjects:clone(DEFAULT_SUBJECTS).map(normalize), updatedAt:null};
+}
+
+function saveState(){
+  state.updatedAt = new Date().toISOString();
+  try{localStorage.setItem(STORAGE_KEY, JSON.stringify(state))}catch(e){}
+}
+
+// Sécurise un sujet importé ou saisi (types, bornes, listes)
+function normalize(s){
+  const list = v => Array.isArray(v) ? v.map(String).filter(x=>x.trim()) : (typeof v==="string" ? splitLines(v) : []);
+  const p = Math.max(0, Math.min(100, Math.round(Number(s.progress)||0)));
+  return {
+    id: String(s.id || ("s"+Date.now().toString(36)+Math.random().toString(36).slice(2,6))),
+    category: s.category==="ext" ? "ext" : "ito",
+    title: String(s.title||"Sans titre"),
+    description: String(s.description||""),
+    status: STATUSES[s.status] ? s.status : "todo",
+    progress: p,
+    nextStep: String(s.nextStep||""),
+    due: String(s.due||""), requester: String(s.requester||""), teams: String(s.teams||""),
+    jira: String(s.jira||""), snow: String(s.snow||""),
+    context: String(s.context||""),
+    done: list(s.done), steps: list(s.steps), blockers: list(s.blockers), dependencies: list(s.dependencies)
+  };
+}
+function splitLines(t){return String(t||"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean)}
+
+/* =========================================================
+   4. Utilitaires d'affichage
+   ========================================================= */
+const $ = sel => document.querySelector(sel);
+function esc(t){return String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+
+// Construit l'URL d'un lien Jira / SNOW (URL complète, ou clé + adresse de base)
+function linkUrl(value, base){
+  const v = (value||"").trim();
+  if(!v) return "";
+  if(/^https?:\/\//i.test(v)) return v;
+  return base ? base + encodeURIComponent(v) : "";
+}
+
+function formatDate(iso){
+  const d = iso ? new Date(iso) : new Date();
+  return d.toLocaleDateString("fr-FR",{day:"2-digit",month:"long",year:"numeric"}) +
+    (iso ? " à " + d.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}) : "");
+}
+
+function toast(msg){
+  const t = $("#toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toast._t); toast._t = setTimeout(()=>t.classList.remove("show"), 2400);
+}
+
+const ICONS = {
+  chev:'<svg class="ico" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>',
+  ext:'<svg class="ico" viewBox="0 0 24 24" style="width:13px;height:13px"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>',
+  check:'<svg class="ico" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg>',
+  arrow:'<svg class="ico" viewBox="0 0 24 24"><path d="M5 12h14m-5-5 5 5-5 5"/></svg>',
+  alert:'<svg class="ico" viewBox="0 0 24 24"><path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4m0 3h.01"/></svg>',
+  link:'<svg class="ico" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>',
+  edit:'<svg class="ico" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg>',
+  trash:'<svg class="ico" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>'
+};
+
+/* =========================================================
+   5. Rendu
+   ========================================================= */
+function renderKpis(){
+  const all = state.subjects;
+  const n = st => all.filter(s=>s.status===st).length;
+  const items = [
+    {key:null,      label:"Sujets suivis", value:all.length,     color:"var(--navy)"},
+    {key:"progress",label:"En cours",      value:n("progress"),  color:"var(--s-progress-bar)"},
+    {key:"done",    label:"Terminés",      value:n("done"),      color:"var(--s-done-bar)"},
+    {key:"blocked", label:"Bloqués",       value:n("blocked"),   color:"var(--s-blocked-bar)"},
+    {key:"todo",    label:"À démarrer",    value:n("todo"),      color:"var(--s-todo-bar)"}
+  ];
+  $("#kpis").innerHTML = items.map(k=>`
+    <button type="button" class="kpi${filter===k.key && k.key!==null ? " active":""}" style="--k:${k.color}" data-filter="${k.key??""}"
+      title="${k.key ? "Afficher uniquement : "+esc(k.label) : "Afficher tous les sujets"}">
+      <div class="kpi-label">${esc(k.label)}</div>
+      <div class="kpi-value">${k.value}</div>
+    </button>`).join("");
+
+  $("#filterNote").innerHTML = filter
+    ? `Filtre actif : <strong>${esc(STATUSES[filter].label)}</strong> <button type="button" id="clearFilter">Tout afficher</button>`
+    : "";
+}
+
+function linkChip(label, value, base){
+  const url = linkUrl(value, base);
+  if(url) return `<a class="chip" href="${esc(url)}" target="_blank" rel="noopener" title="${esc(value)}" onclick="event.stopPropagation()">${label} ${ICONS.ext}</a>`;
+  if(value) return `<span class="chip" title="Référence : ${esc(value)} (définir l'adresse de base dans le fichier pour activer le lien)" onclick="event.stopPropagation()">${label}</span>`;
+  return `<span class="chip off" title="Aucun lien renseigné">${label}</span>`;
+}
+
+function listBlock(title, icon, items, cls="", emptyText="Rien à signaler."){
+  return `<div class="block ${cls}"><h3>${icon}${esc(title)}</h3>${
+    items.length ? `<ul>${items.map(i=>`<li>${esc(i)}</li>`).join("")}</ul>` : `<p class="none">${esc(emptyText)}</p>`
+  }</div>`;
+}
+
+function cardHtml(s){
+  const st = STATUSES[s.status];
+  const isOpen = openIds.has(s.id);
+  const attention = s.blockers.length && s.status!=="done";
+  const meta = [
+    ["Échéance", s.due], ["Demandeur", s.requester], ["Équipes", s.teams],
+    ["Jira", s.jira], ["ServiceNow", s.snow]
+  ].filter(m=>m[1]).map(m=>`<div>${esc(m[0])} : <strong>${esc(m[1])}</strong></div>`).join("");
+
+  return `
+  <article class="card${isOpen?" open":""}" data-status="${s.status}" data-id="${esc(s.id)}">
+    <div class="card-head" role="button" tabindex="0" aria-expanded="${isOpen}">
+      <div class="c-main">
+        <h3 class="title">${esc(s.title)}${attention ? `<span class="flag" title="${s.blockers.length} point(s) d'attention">${ICONS.alert}</span>`:""}</h3>
+        ${s.description ? `<p class="desc">${esc(s.description)}</p>` : ""}
+      </div>
+      <div class="c-status"><span class="col-label">Statut</span><span class="badge">${esc(st.label)}</span></div>
+      <div class="c-prog"><span class="col-label">Avancement</span>
+        <div class="progress"><div class="track"><div class="fill" data-w="${s.progress}"></div></div><span class="pct">${s.progress} %</span></div>
+      </div>
+      <div class="c-next"><span class="col-label">Prochaine étape</span><div class="next">${esc(s.nextStep||"—")}</div></div>
+      <div class="c-links"><span class="col-label">Suivi</span><div class="links">${linkChip("Jira",s.jira,JIRA_BASE_URL)}${linkChip("SNOW",s.snow,SNOW_BASE_URL)}</div></div>
+      <span class="chev" aria-hidden="true">${ICONS.chev}</span>
+    </div>
+    <div class="detail"><div class="detail-inner"><div class="detail-body">
+      ${meta ? `<div class="meta">${meta}</div>` : ""}
+      ${s.context ? `<p class="context">${esc(s.context)}</p>` : ""}
+      <div class="blocks">
+        ${listBlock("Travaux réalisés", ICONS.check, s.done, "", "Aucun travail renseigné.")}
+        ${listBlock("Prochaines étapes", ICONS.arrow, s.steps, "", "Aucune étape renseignée.")}
+        ${listBlock("Blocages et points d'attention", ICONS.alert, s.blockers, s.blockers.length?"alert":"")}
+        ${listBlock("Dépendances", ICONS.link, s.dependencies, "", "Aucune dépendance identifiée.")}
+      </div>
+      <div class="detail-actions">
+        <button class="btn sm ghost" type="button" data-edit="${esc(s.id)}">${ICONS.edit}Modifier</button>
+        <button class="btn sm ghost danger" type="button" data-delete="${esc(s.id)}">${ICONS.trash}Supprimer</button>
+      </div>
+    </div></div></div>
+  </article>`;
+}
+
+function renderLists(){
+  const sorted = [...state.subjects].sort((a,b)=>STATUSES[a.status].order-STATUSES[b.status].order || b.progress-a.progress);
+  for(const cat of ["ito","ext"]){
+    const inCat = sorted.filter(s=>s.category===cat);
+    const shown = filter ? inCat.filter(s=>s.status===filter) : inCat;
+    $("#count-"+cat).textContent = filter ? `${shown.length} / ${inCat.length}` : inCat.length;
+    $("#list-"+cat).innerHTML = shown.length
+      ? shown.map(cardHtml).join("")
+      : `<div class="empty">${filter ? "Aucun sujet avec ce statut dans cette catégorie." : "Aucun sujet pour le moment."}</div>`;
+  }
+  // Animation des barres de progression
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    document.querySelectorAll(".fill").forEach(f=>f.style.width = f.dataset.w + "%");
+  }));
+}
+
+function render(){
+  $("#lastUpdate").textContent = formatDate(state.updatedAt);
+  renderKpis();
+  renderLists();
+}
+
+/* =========================================================
+   6. Interactions
+   ========================================================= */
+// Dépliage d'une carte
+function toggleCard(card){
+  const id = card.dataset.id;
+  const open = !card.classList.contains("open");
+  card.classList.toggle("open", open);
+  card.querySelector(".card-head").setAttribute("aria-expanded", open);
+  open ? openIds.add(id) : openIds.delete(id);
+}
+
+document.addEventListener("click", e=>{
+  const head = e.target.closest(".card-head");
+  if(head){ toggleCard(head.closest(".card")); return; }
+
+  const kpi = e.target.closest(".kpi");
+  if(kpi){ const k = kpi.dataset.filter || null; filter = (filter===k || !k) ? null : k; render(); return; }
+
+  if(e.target.closest("#clearFilter")){ filter = null; render(); return; }
+
+  const edit = e.target.closest("[data-edit]");
+  if(edit){ openModal(edit.dataset.edit); return; }
+
+  const del = e.target.closest("[data-delete]");
+  if(del){
+    const s = state.subjects.find(x=>x.id===del.dataset.delete);
+    if(s && confirm(`Supprimer le sujet « ${s.title} » ?`)){
+      state.subjects = state.subjects.filter(x=>x.id!==s.id);
+      saveState(); render(); toast("Sujet supprimé");
+    }
+    return;
+  }
+
+  // Menu Données
+  const menu = $("#dataMenu");
+  if(e.target.closest("#btnData")){
+    const open = !menu.classList.contains("open");
+    menu.classList.toggle("open", open); $("#btnData").setAttribute("aria-expanded", open); return;
+  }
+  const action = e.target.closest(".menu-list [data-action]");
+  if(action){ menu.classList.remove("open"); dataAction(action.dataset.action); return; }
+  if(!e.target.closest("#dataMenu")) menu.classList.remove("open");
+
+  if(e.target.closest("[data-close]") || e.target.id==="modal") closeModal();
+});
+
+document.addEventListener("keydown", e=>{
+  if((e.key==="Enter"||e.key===" ") && e.target.classList.contains("card-head")){ e.preventDefault(); toggleCard(e.target.closest(".card")); }
+  if(e.key==="Escape"){ closeModal(); $("#dataMenu").classList.remove("open"); }
+});
+
+// Export PDF : on déplie tout pour l'impression puis on restaure
+$("#btnPdf").addEventListener("click", ()=>window.print());
+
+$("#btnAdd").addEventListener("click", ()=>openModal(null));
+
+/* ---------- Export / import / réinitialisation ---------- */
+function dataAction(a){
+  if(a==="export"){
+    const payload = {app:"ito-dashboard", version:1, exportedAt:new Date().toISOString(), updatedAt:state.updatedAt, subjects:state.subjects};
+    const blob = new Blob([JSON.stringify(payload,null,2)], {type:"application/json"});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = `suivi-ito-${new Date().toISOString().slice(0,10)}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url), 1000);
+    toast("Données exportées");
+  }
+  if(a==="import") $("#importFile").click();
+  if(a==="reset" && confirm("Remplacer toutes les données par les données d'origine du fichier ?")){
+    state = {subjects:clone(DEFAULT_SUBJECTS).map(normalize), updatedAt:null};
+    try{localStorage.removeItem(STORAGE_KEY)}catch(e){}
+    filter = null; openIds.clear(); render(); toast("Données d'origine restaurées");
+  }
+}
+
+$("#importFile").addEventListener("change", e=>{
+  const file = e.target.files[0]; e.target.value = "";
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try{
+      const data = JSON.parse(reader.result);
+      const list = Array.isArray(data) ? data : data.subjects;
+      if(!Array.isArray(list)) throw new Error("format");
+      state.subjects = list.map(normalize);
+      saveState(); filter = null; openIds.clear(); render();
+      toast(`${list.length} sujet(s) importé(s)`);
+    }catch(err){ alert("Fichier invalide : un export JSON de ce tableau de bord est attendu."); }
+  };
+  reader.readAsText(file);
+});
+
+/* ---------- Modale ajout / modification ---------- */
+const form = $("#form");
+$("#f-status").innerHTML = Object.entries(STATUSES)
+  .sort((a,b)=>["todo","progress","waiting","blocked","done"].indexOf(a[0])-["todo","progress","waiting","blocked","done"].indexOf(b[0]))
+  .map(([k,v])=>`<option value="${k}">${v.label}</option>`).join("");
+$("#f-progress").addEventListener("input", e=>$("#f-progress-out").textContent = e.target.value + " %");
+
+function openModal(id){
+  editingId = id;
+  const s = id ? state.subjects.find(x=>x.id===id) : normalize({category: filter ? "ito" : "ito", status:"todo"});
+  $("#modalTitle").textContent = id ? "Modifier le sujet" : "Ajouter un sujet";
+  const f = form.elements;
+  f.title.value = id ? s.title : ""; f.description.value = s.description; f.category.value = s.category;
+  f.status.value = s.status; f.progress.value = s.progress; $("#f-progress-out").textContent = s.progress + " %";
+  f.due.value = s.due; f.nextStep.value = s.nextStep; f.requester.value = s.requester; f.teams.value = s.teams;
+  f.jira.value = s.jira; f.snow.value = s.snow; f.context.value = s.context;
+  f.done.value = s.done.join("\n"); f.steps.value = s.steps.join("\n");
+  f.blockers.value = s.blockers.join("\n"); f.dependencies.value = s.dependencies.join("\n");
+  $("#modal").classList.add("open");
+  setTimeout(()=>f.title.focus(), 50);
+}
+function closeModal(){ $("#modal").classList.remove("open"); editingId = null; }
+
+form.addEventListener("submit", e=>{
+  e.preventDefault();
+  const f = form.elements;
+  if(!f.title.value.trim()){ f.title.focus(); f.title.style.borderColor = "var(--s-blocked)"; return; }
+  f.title.style.borderColor = "";
+  let progress = Number(f.progress.value);
+  if(f.status.value==="done") progress = 100;   // un sujet terminé est à 100 %
+  const data = normalize({
+    id: editingId || undefined,
+    category:f.category.value, title:f.title.value.trim(), description:f.description.value.trim(),
+    status:f.status.value, progress, nextStep:f.nextStep.value.trim(), due:f.due.value.trim(),
+    requester:f.requester.value.trim(), teams:f.teams.value.trim(), jira:f.jira.value.trim(), snow:f.snow.value.trim(),
+    context:f.context.value.trim(), done:f.done.value, steps:f.steps.value, blockers:f.blockers.value, dependencies:f.dependencies.value
+  });
+  if(editingId){
+    state.subjects = state.subjects.map(x=>x.id===editingId ? data : x);
+    toast("Sujet mis à jour");
+  }else{
+    state.subjects.push(data); openIds.add(data.id);
+    toast("Sujet ajouté");
+  }
+  saveState(); closeModal(); render();
+});
+
+/* ---------- Impression : déplier toutes les cartes ---------- */
+window.addEventListener("beforeprint", ()=>document.querySelectorAll(".fill").forEach(f=>f.style.width=f.dataset.w+"%"));
+
+/* =========================================================
+   7. Démarrage
+   ========================================================= */
+render();
+</script>
+</body>
+</html>
