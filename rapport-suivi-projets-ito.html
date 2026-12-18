@@ -142,43 +142,31 @@ h1{font-size:23px;line-height:1.25;font-weight:700;color:var(--navy-900);letter-
 .kpi-value small{font-size:12.5px;font-weight:600;color:var(--faint);margin-left:5px}
 
 .overview{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:14px;margin-top:14px}
+.overview{align-items:start}
 .overview>*{min-width:0}
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh-2);padding:18px 20px}
 .panel-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:14px}
 .panel-title{font-size:13.5px;font-weight:700;color:var(--navy-900);display:flex;align-items:center;gap:8px}
 .panel-sub{font-size:12px;color:var(--muted)}
+.panel-sub{white-space:nowrap}
+.panel-sub b{font-size:14px;font-weight:700;color:var(--navy-900);margin-left:4px;font-variant-numeric:tabular-nums}
 
-/* Vue d'ensemble : chiffre clé + barre segmentée par statut + jauges par catégorie */
-.ov{display:grid;grid-template-columns:150px minmax(0,1fr);gap:24px;align-items:center}
-.ov-hero{padding-right:22px;border-right:1px solid var(--line)}
-.hero-num{display:flex;align-items:baseline;gap:2px;color:var(--navy-900);line-height:1}
-.hero-num b{font-size:44px;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
-.hero-num span{font-size:20px;font-weight:650;color:var(--navy-700)}
-.hero-lbl{margin-top:8px;font-size:12.5px;font-weight:600;color:var(--ink-2);line-height:1.35}
-.hero-lbl span{display:block;font-weight:500;color:var(--muted)}
-.ov-label{display:flex;justify-content:space-between;font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--faint);margin-bottom:8px}
+/* Répartition par statut : barre segmentée + légende */
 .segbar{display:flex;gap:2px;height:30px}
 .segbar .sg{flex:0 1 0;min-width:0;border:0;padding:0;border-radius:4px;background:var(--ac);color:#fff;font:700 12.5px/30px var(--font);font-variant-numeric:tabular-nums;text-align:center;overflow:hidden;white-space:nowrap;cursor:pointer;transition:flex-grow .8s var(--ease),opacity .2s,filter .2s}
 .segbar .sg.light{color:var(--ink)}
 .segbar:hover .sg:not(:hover){opacity:.4}
 .segbar .sg:hover{filter:brightness(1.04)}
 .segbar.empty{background:#edf0f4;border-radius:4px}
-.legend{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px 18px;margin-top:12px}
-.legend-item{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--ink-2);border:0;background:none;padding:4px 6px;margin:0 -6px;border-radius:6px;cursor:pointer;text-align:left}
+.legend{display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:12px}
+.legend-item{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;color:var(--ink-2);border:0;background:none;padding:4px 6px;margin:0 -6px;border-radius:6px;cursor:pointer;text-align:left}
 .legend-item:hover{background:var(--navy-50)}
 .legend-item[aria-pressed="true"]{background:var(--navy-100)}
 .legend-item i{width:10px;height:10px;border-radius:3px;background:var(--ac);flex:none}
-.legend-item b{margin-left:auto;font-weight:650;color:var(--ink);font-variant-numeric:tabular-nums}
+.legend-item b{margin-left:2px;font-weight:650;color:var(--ink);font-variant-numeric:tabular-nums}
 .legend-item em{font-style:normal;color:var(--faint);font-variant-numeric:tabular-nums;min-width:34px;text-align:right}
 .legend-item.zero{color:var(--faint)}
 .legend-item.zero b{color:var(--faint)}
-.meters{margin-top:16px;padding-top:14px;border-top:1px dashed var(--line);display:flex;flex-direction:column;gap:9px}
-.meter{display:grid;grid-template-columns:215px minmax(0,1fr) 44px;align-items:center;gap:14px;font-size:12.5px}
-.meter-name{color:var(--ink-2);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.meter-name span{font-weight:500;color:var(--faint)}
-.meter-track{height:8px;border-radius:4px;background:#edf0f4;overflow:hidden}
-.meter-fill{height:100%;width:0;border-radius:4px;background:var(--navy-700);transition:width .9s var(--ease)}
-.meter-val{text-align:right;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
 
 /* Infobulle des graphiques */
 .tip{position:fixed;z-index:80;pointer-events:none;background:var(--navy-900);color:#fff;border-radius:8px;padding:8px 11px;font-size:12px;line-height:1.4;box-shadow:var(--sh-pop);opacity:0;transform:translate(-50%,calc(-100% - 10px));transition:opacity .12s;white-space:nowrap}
@@ -383,11 +371,6 @@ a.chip:hover{background:var(--navy-50);border-color:var(--line-2)}
   .header-side{align-items:flex-start}
   .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
   .kpi:first-child{grid-column:1/-1}
-  .ov{grid-template-columns:1fr;gap:16px}
-  .ov-hero{padding:0 0 14px;border-right:0;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:14px}
-  .hero-lbl{margin-top:0}
-  .meter{grid-template-columns:minmax(0,1fr) 44px;row-gap:5px}
-  .meter-track{grid-column:1/-1;grid-row:2}
   .legend{grid-template-columns:repeat(2,minmax(0,1fr))}
   .card-head{grid-template-columns:minmax(0,1fr) 30px;grid-template-areas:"main chev" "status status" "prog prog" "next next" "links links";padding-left:20px}
   .d-top,.blocks,.grid{grid-template-columns:1fr}
@@ -427,7 +410,7 @@ a.chip:hover{background:var(--navy-50);border-color:var(--line-2)}
   .section-head{break-after:avoid;page-break-after:avoid}
   .detail{grid-template-rows:1fr!important}
   .card-head{grid-template-columns:minmax(220px,2.2fr) 110px minmax(120px,1fr) minmax(170px,1.5fr) 120px;gap:16px}
-  .fill,.meter-fill,.segbar .sg{transition:none!important}
+  .fill,.segbar .sg{transition:none!important}
   .segbar:hover .sg{opacity:1}
 }
 </style>
@@ -505,22 +488,12 @@ a.chip:hover{background:var(--navy-50);border-color:var(--line-2)}
       <div class="panel-head">
         <h2 class="panel-title">
           <svg class="ico" viewBox="0 0 24 24" style="color:var(--navy-700)"><path d="M3 3v18h18"/><path d="m7 14 4-4 3 3 6-6"/></svg>
-          Vue d'ensemble du portefeuille
+          Répartition par statut
         </h2>
-        <span class="panel-sub" id="ovSub"></span>
+        <span class="panel-sub" id="hero" role="img">Avancement moyen <b id="heroVal">0 %</b></span>
       </div>
-      <div class="ov">
-        <div class="ov-hero">
-          <div class="hero-num" id="hero" role="img" aria-label="Avancement moyen"><b id="heroVal">0</b><span>%</span></div>
-          <div class="hero-lbl">Avancement moyen<span id="heroSub"></span></div>
-        </div>
-        <div class="ov-dist">
-          <div class="ov-label"><span>Répartition par statut</span></div>
-          <div class="segbar" id="stack" role="img" aria-label="Répartition des sujets par statut"></div>
-          <div class="legend" id="legend"></div>
-        </div>
-      </div>
-      <div class="meters" id="meters" aria-label="Avancement moyen par catégorie"></div>
+      <div class="segbar" id="stack" role="img" aria-label="Répartition des sujets par statut"></div>
+      <div class="legend" id="legend"></div>
     </div>
     <div class="panel">
       <div class="panel-head">
@@ -542,7 +515,7 @@ a.chip:hover{background:var(--navy-50);border-color:var(--line-2)}
       <label class="search">
         <span class="sr-only">Rechercher un sujet</span>
         <svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        <input type="search" id="q" placeholder="Rechercher (sujet, équipe, ticket…)" autocomplete="off">
+        <input type="search" id="q" placeholder="Rechercher…" autocomplete="off">
       </label>
       <div class="seg" id="seg" role="group" aria-label="Filtrer par statut"></div>
       <span class="spacer"></span>
@@ -990,13 +963,12 @@ function renderKpis(){
     {key:"todo",     label:"À démarrer",    value:n("todo"),     icon:ICON.flag,   k:"--todo-ac",  kbg:"--todo-bg"}
   ];
   $("#kpis").innerHTML = items.map(it=>{
-    const share = it.key !== "all" && all.length ? `<small>${Math.round(it.value / all.length * 100)} %</small>` : "";
     const pressed = it.key !== "all" && ui.filter === it.key;
     return `<button type="button" class="kpi" data-filter="${it.key}" aria-pressed="${pressed}"
         style="--k:var(${it.k});--kbg:var(${it.kbg})"
         title="${it.key === "all" ? "Afficher tous les sujets" : "Filtrer : " + it.label}">
       <span class="kpi-ico">${it.icon}</span>
-      <span><span class="kpi-label">${it.label}</span><span class="kpi-value">${it.value}${share}</span></span>
+      <span><span class="kpi-label">${it.label}</span><span class="kpi-value">${it.value}</span></span>
     </button>`;
   }).join("");
 }
@@ -1022,10 +994,8 @@ function renderOverview(){
   const mean = avg(all);
 
   // Chiffre clé
-  $("#heroVal").textContent = mean;
+  $("#heroVal").textContent = mean + " %";
   $("#hero").setAttribute("aria-label", `Avancement moyen : ${mean} %`);
-  $("#heroSub").textContent = "sur " + plural(total, "sujet suivi", "sujets suivis");
-  $("#ovSub").textContent = plural(total, "sujet", "sujets");
 
   // Barre segmentée : un bloc par statut, nombre imprimé dessus, 2 px d'écart
   const counts = STATUS_FLOW.map(k=>({k, n:all.filter(s=>s.status === k).length}));
@@ -1044,21 +1014,7 @@ function renderOverview(){
   // Légende : pastille, libellé, nombre, part (cliquable = filtre)
   $("#legend").innerHTML = counts.map(c=>
     `<button type="button" class="legend-item${c.n ? "" : " zero"}" data-filter="${c.k}" aria-pressed="${ui.filter === c.k}">
-       <i style="--ac:var(${STATUSES[c.k].ac})"></i>${STATUSES[c.k].label}<b>${c.n}</b><em>${pct(c.n)} %</em></button>`).join("");
-
-  // Jauges d'avancement par catégorie
-  const groups = [
-    ["Projets ITO", all.filter(s=>s.category === "ito")],
-    ["Demandes externes", all.filter(s=>s.category === "ext")]
-  ];
-  $("#meters").innerHTML = `<div class="ov-label"><span>Avancement moyen par catégorie</span></div>` + groups.map(([name, list])=>
-    `<div class="meter" title="${name} : ${avg(list)} % en moyenne sur ${plural(list.length,"sujet","sujets")}">
-       <span class="meter-name">${name} <span>· ${plural(list.length,"sujet","sujets")}</span></span>
-       <div class="meter-track"><div class="meter-fill" data-w="${avg(list)}"></div></div>
-       <span class="meter-val">${avg(list)} %</span></div>`).join("");
-  requestAnimationFrame(()=>requestAnimationFrame(()=>{
-    $$(".meter-fill").forEach(f=>{ f.style.width = f.dataset.w + "%"; });
-  }));
+       <i style="--ac:var(${STATUSES[c.k].ac})"></i>${STATUSES[c.k].label}<b>${c.n}</b></button>`).join("");
 
   const items = all.map(s=>({s, r:attentionReason(s)})).filter(x=>x.r)
     .sort((a,b)=>STATUSES[a.s.status].order - STATUSES[b.s.status].order
@@ -1340,7 +1296,7 @@ $("#btnAdd").addEventListener("click", ()=>openModal(null));
 // Export PDF : la feuille de style d'impression déplie toutes les cartes
 $("#btnPdf").addEventListener("click", ()=>window.print());
 window.addEventListener("beforeprint", ()=>{
-  $$(".fill,.meter-fill").forEach(f=>{ f.style.width = f.dataset.w + "%"; });
+  $$(".fill").forEach(f=>{ f.style.width = f.dataset.w + "%"; });
   $("#printStamp").textContent = "Édité le " + fmtDate(new Date().toISOString(), true);
 });
 
