@@ -148,25 +148,44 @@ h1{font-size:23px;line-height:1.25;font-weight:700;color:var(--navy-900);letter-
 .panel-title{font-size:13.5px;font-weight:700;color:var(--navy-900);display:flex;align-items:center;gap:8px}
 .panel-sub{font-size:12px;color:var(--muted)}
 
-/* Répartition + avancement moyen */
-.health{display:flex;gap:26px;align-items:center}
-.ring{position:relative;width:108px;height:108px;flex:none}
-.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
-.ring circle{fill:none;stroke-width:10}
-.ring .bg{stroke:#edf0f4}
-.ring .fg{stroke:var(--navy-700);stroke-linecap:round;transition:stroke-dashoffset 1s var(--ease)}
-.ring-val{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
-.ring-val b{font-size:23px;font-weight:700;color:var(--navy-900);line-height:1;font-variant-numeric:tabular-nums}
-.ring-val span{font-size:11px;color:var(--muted);margin-top:3px;line-height:1.25}
-.dist{flex:1;min-width:0}
-.stack{display:flex;height:12px;border-radius:999px;overflow:hidden;background:#edf0f4;gap:2px}
-.stack span{display:block;height:100%;background:var(--ac)}
-.legend{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px 16px;margin-top:14px}
-.legend-item{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--ink-2)}
-.legend-item i{width:9px;height:9px;border-radius:3px;background:var(--ac);flex:none}
-.legend-item b{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--ink)}
-.cat-split{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:14px;padding-top:12px;border-top:1px dashed var(--line);font-size:12.5px;color:var(--muted)}
-.cat-split b{color:var(--ink);font-weight:650}
+/* Vue d'ensemble : chiffre clé + barre segmentée par statut + jauges par catégorie */
+.ov{display:grid;grid-template-columns:150px minmax(0,1fr);gap:24px;align-items:center}
+.ov-hero{padding-right:22px;border-right:1px solid var(--line)}
+.hero-num{display:flex;align-items:baseline;gap:2px;color:var(--navy-900);line-height:1}
+.hero-num b{font-size:44px;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.hero-num span{font-size:20px;font-weight:650;color:var(--navy-700)}
+.hero-lbl{margin-top:8px;font-size:12.5px;font-weight:600;color:var(--ink-2);line-height:1.35}
+.hero-lbl span{display:block;font-weight:500;color:var(--muted)}
+.ov-label{display:flex;justify-content:space-between;font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--faint);margin-bottom:8px}
+.segbar{display:flex;gap:2px;height:30px}
+.segbar .sg{flex:0 1 0;min-width:0;border:0;padding:0;border-radius:4px;background:var(--ac);color:#fff;font:700 12.5px/30px var(--font);font-variant-numeric:tabular-nums;text-align:center;overflow:hidden;white-space:nowrap;cursor:pointer;transition:flex-grow .8s var(--ease),opacity .2s,filter .2s}
+.segbar .sg.light{color:var(--ink)}
+.segbar:hover .sg:not(:hover){opacity:.4}
+.segbar .sg:hover{filter:brightness(1.04)}
+.segbar.empty{background:#edf0f4;border-radius:4px}
+.legend{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px 18px;margin-top:12px}
+.legend-item{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--ink-2);border:0;background:none;padding:4px 6px;margin:0 -6px;border-radius:6px;cursor:pointer;text-align:left}
+.legend-item:hover{background:var(--navy-50)}
+.legend-item[aria-pressed="true"]{background:var(--navy-100)}
+.legend-item i{width:10px;height:10px;border-radius:3px;background:var(--ac);flex:none}
+.legend-item b{margin-left:auto;font-weight:650;color:var(--ink);font-variant-numeric:tabular-nums}
+.legend-item em{font-style:normal;color:var(--faint);font-variant-numeric:tabular-nums;min-width:34px;text-align:right}
+.legend-item.zero{color:var(--faint)}
+.legend-item.zero b{color:var(--faint)}
+.meters{margin-top:16px;padding-top:14px;border-top:1px dashed var(--line);display:flex;flex-direction:column;gap:9px}
+.meter{display:grid;grid-template-columns:215px minmax(0,1fr) 44px;align-items:center;gap:14px;font-size:12.5px}
+.meter-name{color:var(--ink-2);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meter-name span{font-weight:500;color:var(--faint)}
+.meter-track{height:8px;border-radius:4px;background:#edf0f4;overflow:hidden}
+.meter-fill{height:100%;width:0;border-radius:4px;background:var(--navy-700);transition:width .9s var(--ease)}
+.meter-val{text-align:right;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
+
+/* Infobulle des graphiques */
+.tip{position:fixed;z-index:80;pointer-events:none;background:var(--navy-900);color:#fff;border-radius:8px;padding:8px 11px;font-size:12px;line-height:1.4;box-shadow:var(--sh-pop);opacity:0;transform:translate(-50%,calc(-100% - 10px));transition:opacity .12s;white-space:nowrap}
+.tip.show{opacity:1}
+.tip b{display:flex;align-items:center;gap:6px;font-size:12.5px}
+.tip b i{width:8px;height:8px;border-radius:2px;background:var(--ac)}
+.tip span{color:#c3cede}
 
 /* Points d'attention */
 .attn{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;max-height:176px;overflow:auto}
@@ -364,8 +383,11 @@ a.chip:hover{background:var(--navy-50);border-color:var(--line-2)}
   .header-side{align-items:flex-start}
   .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
   .kpi:first-child{grid-column:1/-1}
-  .health{flex-direction:column;align-items:stretch}
-  .ring{margin:0 auto}
+  .ov{grid-template-columns:1fr;gap:16px}
+  .ov-hero{padding:0 0 14px;border-right:0;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:14px}
+  .hero-lbl{margin-top:0}
+  .meter{grid-template-columns:minmax(0,1fr) 44px;row-gap:5px}
+  .meter-track{grid-column:1/-1;grid-row:2}
   .legend{grid-template-columns:repeat(2,minmax(0,1fr))}
   .card-head{grid-template-columns:minmax(0,1fr) 30px;grid-template-areas:"main chev" "status status" "prog prog" "next next" "links links";padding-left:20px}
   .d-top,.blocks,.grid{grid-template-columns:1fr}
@@ -405,7 +427,8 @@ a.chip:hover{background:var(--navy-50);border-color:var(--line-2)}
   .section-head{break-after:avoid;page-break-after:avoid}
   .detail{grid-template-rows:1fr!important}
   .card-head{grid-template-columns:minmax(220px,2.2fr) 110px minmax(120px,1fr) minmax(170px,1.5fr) 120px;gap:16px}
-  .fill,.ring .fg{transition:none!important}
+  .fill,.meter-fill,.segbar .sg{transition:none!important}
+  .segbar:hover .sg{opacity:1}
 }
 </style>
 </head>
@@ -486,20 +509,18 @@ a.chip:hover{background:var(--navy-50);border-color:var(--line-2)}
         </h2>
         <span class="panel-sub" id="ovSub"></span>
       </div>
-      <div class="health">
-        <div class="ring" role="img" id="ring" aria-label="Avancement moyen">
-          <svg viewBox="0 0 120 120" aria-hidden="true">
-            <circle class="bg" cx="60" cy="60" r="52"/>
-            <circle class="fg" id="ringFg" cx="60" cy="60" r="52" stroke-dasharray="326.73" stroke-dashoffset="326.73"/>
-          </svg>
-          <div class="ring-val"><b id="ringVal">0 %</b><span>avancement<br>moyen</span></div>
+      <div class="ov">
+        <div class="ov-hero">
+          <div class="hero-num" id="hero" role="img" aria-label="Avancement moyen"><b id="heroVal">0</b><span>%</span></div>
+          <div class="hero-lbl">Avancement moyen<span id="heroSub"></span></div>
         </div>
-        <div class="dist">
-          <div class="stack" id="stack" role="img" aria-label="Répartition des sujets par statut"></div>
+        <div class="ov-dist">
+          <div class="ov-label"><span>Répartition par statut</span></div>
+          <div class="segbar" id="stack" role="img" aria-label="Répartition des sujets par statut"></div>
           <div class="legend" id="legend"></div>
-          <div class="cat-split" id="catSplit"></div>
         </div>
       </div>
+      <div class="meters" id="meters" aria-label="Avancement moyen par catégorie"></div>
     </div>
     <div class="panel">
       <div class="panel-head">
@@ -643,6 +664,7 @@ a.chip:hover{background:var(--navy-50);border-color:var(--line-2)}
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="tip" id="tip" aria-hidden="true"></div>
 
 <script>
 "use strict";
@@ -991,26 +1013,52 @@ function attentionReason(s){
   return null;
 }
 
+/** Statuts dont l'accent est clair : le chiffre imprimé dessus passe en encre foncée. */
+const LIGHT_ACCENTS = ["todo","waiting"];
+
 function renderOverview(){
   const all = state.subjects;
+  const total = all.length;
   const mean = avg(all);
-  const C = 2 * Math.PI * 52;
-  requestAnimationFrame(()=>{ $("#ringFg").style.strokeDashoffset = String(C * (1 - mean / 100)); });
-  $("#ringVal").textContent = mean + " %";
-  $("#ring").setAttribute("aria-label", `Avancement moyen : ${mean} %`);
-  $("#ovSub").textContent = plural(all.length, "sujet", "sujets");
 
+  // Chiffre clé
+  $("#heroVal").textContent = mean;
+  $("#hero").setAttribute("aria-label", `Avancement moyen : ${mean} %`);
+  $("#heroSub").textContent = "sur " + plural(total, "sujet suivi", "sujets suivis");
+  $("#ovSub").textContent = plural(total, "sujet", "sujets");
+
+  // Barre segmentée : un bloc par statut, nombre imprimé dessus, 2 px d'écart
   const counts = STATUS_FLOW.map(k=>({k, n:all.filter(s=>s.status === k).length}));
-  $("#stack").innerHTML = counts.filter(c=>c.n).map(c=>
-    `<span style="flex:${c.n} 1 0;--ac:var(${STATUSES[c.k].ac})" title="${STATUSES[c.k].label} : ${c.n}"></span>`).join("");
-  $("#stack").setAttribute("aria-label", "Répartition : " + counts.map(c=>`${STATUSES[c.k].label} ${c.n}`).join(", "));
-  $("#legend").innerHTML = counts.map(c=>
-    `<span class="legend-item"><i style="--ac:var(${STATUSES[c.k].ac})"></i>${STATUSES[c.k].label}<b>${c.n}</b></span>`).join("");
+  const pct = n => total ? Math.round(n / total * 100) : 0;
+  const bar = $("#stack");
+  bar.classList.toggle("empty", !total);
+  bar.innerHTML = counts.filter(c=>c.n).map(c=>
+    `<button type="button" class="sg${LIGHT_ACCENTS.includes(c.k) ? " light" : ""}" data-filter="${c.k}" data-tip="${c.k}"
+       style="--ac:var(${STATUSES[c.k].ac})" aria-label="${STATUSES[c.k].label} : ${plural(c.n,"sujet","sujets")}, ${pct(c.n)} %">${c.n}</button>`).join("");
+  bar.setAttribute("aria-label", "Répartition : " + counts.map(c=>`${STATUSES[c.k].label} ${c.n}`).join(", "));
+  // Animation : les blocs s'étirent jusqu'à leur part
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    $$(".sg", bar).forEach(el=>{ el.style.flexGrow = counts.find(c=>c.k === el.dataset.filter).n; });
+  }));
 
-  const ito = all.filter(s=>s.category === "ito"), ext = all.filter(s=>s.category === "ext");
-  $("#catSplit").innerHTML =
-    `<span>Projets ITO : <b>${ito.length}</b> · ${avg(ito)} % en moyenne</span>` +
-    `<span>Demandes externes : <b>${ext.length}</b> · ${avg(ext)} % en moyenne</span>`;
+  // Légende : pastille, libellé, nombre, part (cliquable = filtre)
+  $("#legend").innerHTML = counts.map(c=>
+    `<button type="button" class="legend-item${c.n ? "" : " zero"}" data-filter="${c.k}" aria-pressed="${ui.filter === c.k}">
+       <i style="--ac:var(${STATUSES[c.k].ac})"></i>${STATUSES[c.k].label}<b>${c.n}</b><em>${pct(c.n)} %</em></button>`).join("");
+
+  // Jauges d'avancement par catégorie
+  const groups = [
+    ["Projets ITO", all.filter(s=>s.category === "ito")],
+    ["Demandes externes", all.filter(s=>s.category === "ext")]
+  ];
+  $("#meters").innerHTML = `<div class="ov-label"><span>Avancement moyen par catégorie</span></div>` + groups.map(([name, list])=>
+    `<div class="meter" title="${name} : ${avg(list)} % en moyenne sur ${plural(list.length,"sujet","sujets")}">
+       <span class="meter-name">${name} <span>· ${plural(list.length,"sujet","sujets")}</span></span>
+       <div class="meter-track"><div class="meter-fill" data-w="${avg(list)}"></div></div>
+       <span class="meter-val">${avg(list)} %</span></div>`).join("");
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    $$(".meter-fill").forEach(f=>{ f.style.width = f.dataset.w + "%"; });
+  }));
 
   const items = all.map(s=>({s, r:attentionReason(s)})).filter(x=>x.r)
     .sort((a,b)=>STATUSES[a.s.status].order - STATUSES[b.s.status].order
@@ -1184,7 +1232,7 @@ function updateToggleAll(){
 }
 function setFilter(k){
   ui.filter = (k === ui.filter && k !== "all") ? "all" : k;
-  renderKpis(); renderSeg(); renderLists();
+  renderKpis(); renderSeg(); renderOverview(); renderLists();
 }
 function resetFilters(){ ui.filter = "all"; ui.query = ""; $("#q").value = ""; }
 function goTo(id){
@@ -1259,6 +1307,23 @@ document.addEventListener("keydown", e=>{
   }
 });
 
+/* Infobulle de la barre de répartition */
+const tip = $("#tip");
+document.addEventListener("pointerover", e=>{
+  const sg = e.target.closest("[data-tip]");
+  if(!sg){ tip.classList.remove("show"); return; }
+  const k = sg.dataset.tip, total = state.subjects.length;
+  const list = state.subjects.filter(s=>s.status === k);
+  const names = list.slice(0,3).map(s=>esc(s.title)).join("<br>") + (list.length > 3 ? `<br>+ ${list.length - 3} autre(s)` : "");
+  tip.style.setProperty("--ac", `var(${STATUSES[k].ac})`);
+  tip.innerHTML = `<b><i></i>${STATUSES[k].label} · ${list.length} / ${total} (${Math.round(list.length / total * 100)} %)</b><span>${names}</span>`;
+  const r = sg.getBoundingClientRect();
+  tip.style.left = (r.left + r.width / 2) + "px";
+  tip.style.top = r.top + "px";
+  tip.classList.add("show");
+});
+window.addEventListener("scroll", ()=>tip.classList.remove("show"), {passive:true});
+
 let searchTimer;
 $("#q").addEventListener("input", e=>{
   clearTimeout(searchTimer);
@@ -1275,7 +1340,7 @@ $("#btnAdd").addEventListener("click", ()=>openModal(null));
 // Export PDF : la feuille de style d'impression déplie toutes les cartes
 $("#btnPdf").addEventListener("click", ()=>window.print());
 window.addEventListener("beforeprint", ()=>{
-  $$(".fill").forEach(f=>{ f.style.width = f.dataset.w + "%"; });
+  $$(".fill,.meter-fill").forEach(f=>{ f.style.width = f.dataset.w + "%"; });
   $("#printStamp").textContent = "Édité le " + fmtDate(new Date().toISOString(), true);
 });
 
