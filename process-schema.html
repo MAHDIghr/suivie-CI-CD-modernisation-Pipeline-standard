@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Process de traitement d'une nouvelle demande SaaS – ITO</title>
+<!--
+  Source du schéma « process-schema.png ».
+  Pour modifier : éditer le tableau STEPS (texte, couloir, colonne) puis
+  réexporter l'image (capture de l'élément #board à l'échelle 2).
+-->
+<style>
+:root{
+  --ink:#0f1b33; --ink-2:#3a4863; --muted:#6b7893; --faint:#9aa6bd;
+  --line:#e3e8f1; --bg:#f6f8fc;
+  --p1:#4f6bff; --p2:#8b5cf6; --p3:#0ea5c6; --p4:#f59e0b; --p5:#10b981;
+  --font:"Segoe UI Variable Text","Segoe UI","Inter",-apple-system,Roboto,Arial,sans-serif;
+  --mono:"Cascadia Code","JetBrains Mono",Consolas,monospace;
+  --COLW:196px; --GAP:22px; --LANEH:178px; --LABELW:190px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:#e9edf5;font-family:var(--font);color:var(--ink);-webkit-font-smoothing:antialiased}
+#board{position:relative;width:calc(var(--LABELW) + 13 * (var(--COLW) + var(--GAP)) + 40px);padding:34px 40px 30px 0;background:
+  radial-gradient(1200px 400px at 0% 0%,rgba(79,107,255,.07),transparent 60%),
+  radial-gradient(1000px 400px at 100% 100%,rgba(16,185,129,.06),transparent 60%),#fff;overflow:hidden}
+
+/* En-tête */
+.head{display:flex;justify-content:space-between;align-items:flex-end;padding-left:40px;margin-bottom:22px}
+.eyebrow{font:600 12px/1 var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--p1);display:flex;align-items:center;gap:10px}
+.eyebrow i{width:26px;height:2px;background:linear-gradient(90deg,var(--p1),var(--p2))}
+h1{margin:10px 0 6px;font-size:34px;letter-spacing:-.02em;line-height:1.1}
+h1 span{background:linear-gradient(90deg,var(--p1),var(--p2) 50%,var(--p3));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--muted);font-size:15px}
+.kpis{display:flex;gap:12px}
+.kpi{border:1px solid var(--line);border-radius:14px;padding:12px 16px;background:#fff;min-width:130px;box-shadow:0 6px 18px -12px rgba(15,27,51,.25)}
+.kpi b{display:block;font:700 24px/1 var(--mono);color:var(--ink)}
+.kpi span{font-size:12px;color:var(--muted)}
+
+/* Phases */
+.phases{position:relative;height:58px;margin-left:var(--LABELW)}
+.phase{position:absolute;top:0;height:50px;border-radius:12px;display:flex;align-items:center;gap:10px;padding:0 14px;color:#fff;
+  background:linear-gradient(135deg,var(--c),color-mix(in srgb,var(--c) 70%,#0f1b33));box-shadow:0 10px 22px -12px var(--c)}
+.phase .n{font:700 12px/1 var(--mono);background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.35);border-radius:7px;padding:5px 7px}
+.phase .t{font-weight:700;font-size:14.5px;letter-spacing:.01em}
+.phase .d{font-size:11.5px;opacity:.85;margin-left:auto;white-space:nowrap}
+
+/* Couloirs */
+.lanes{position:relative}
+.lane{position:relative;height:var(--LANEH);display:flex;border-top:1px dashed var(--line)}
+.lane:last-child{border-bottom:1px dashed var(--line)}
+.lane:nth-child(even){background:linear-gradient(90deg,rgba(246,248,252,.9),rgba(246,248,252,.4))}
+.lane-label{width:var(--LABELW);flex:none;display:flex;align-items:center;gap:12px;padding:0 18px 0 40px}
+.lane-ico{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;color:var(--lc);background:color-mix(in srgb,var(--lc) 12%,#fff);border:1px solid color-mix(in srgb,var(--lc) 30%,#fff)}
+.lane-ico svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.lane-name{font-weight:700;font-size:14px;line-height:1.2}
+.lane-who{font-size:11.5px;color:var(--muted);margin-top:2px}
+.lane::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:4px;border-radius:0 4px 4px 0;background:var(--lc)}
+
+/* Étapes */
+.step{position:absolute;width:var(--COLW);min-height:132px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 13px 11px;
+  box-shadow:0 14px 30px -18px rgba(15,27,51,.35),0 2px 4px rgba(15,27,51,.04);z-index:3}
+.step::before{content:"";position:absolute;left:12px;right:12px;top:-1px;height:3px;border-radius:0 0 3px 3px;background:var(--c)}
+.step .top{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+.step .num{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font:700 12px/1 var(--mono);color:#fff;background:linear-gradient(135deg,var(--c),color-mix(in srgb,var(--c) 65%,#0f1b33));box-shadow:0 6px 14px -6px var(--c)}
+.step .ico{margin-left:auto;color:var(--c)}
+.step .ico svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.step h3{margin:0;font-size:13.5px;line-height:1.28;letter-spacing:-.005em}
+.step p{margin:5px 0 0;font-size:11.3px;line-height:1.4;color:var(--ink-2)}
+.tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+.tag{font:600 10px/1 var(--mono);letter-spacing:.03em;padding:4px 6px;border-radius:6px;color:color-mix(in srgb,var(--c) 80%,#0f1b33);background:color-mix(in srgb,var(--c) 10%,#fff);border:1px solid color-mix(in srgb,var(--c) 25%,#fff)}
+.step.key{border-color:color-mix(in srgb,var(--c) 45%,#fff);box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 10%,transparent),0 16px 34px -18px var(--c)}
+
+/* Participants (atelier) */
+.ghost{position:absolute;width:var(--COLW);height:46px;border:1.5px dashed color-mix(in srgb,var(--p4) 60%,#fff);border-radius:12px;background:rgba(245,158,11,.05);
+  display:flex;align-items:center;gap:8px;padding:0 12px;font-size:11.5px;font-weight:600;color:#9a5b05;z-index:3}
+.ghost svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+
+/* Décision */
+.decision{position:absolute;width:var(--COLW);height:132px;display:grid;place-items:center;z-index:3}
+.decision .dia{width:96px;height:96px;transform:rotate(45deg);border-radius:16px;background:linear-gradient(135deg,var(--p4),#d97706);box-shadow:0 14px 30px -12px #f59e0b}
+.decision .lbl{position:absolute;text-align:center;color:#fff;font-weight:700;font-size:12.5px;line-height:1.2}
+.decision .lbl small{display:block;font:600 10px/1.2 var(--mono);opacity:.85;margin-bottom:3px}
+
+/* Flèches */
+svg#wires{position:absolute;inset:0;width:100%;height:100%;z-index:2;overflow:visible;pointer-events:none}
+.wl{position:absolute;z-index:4;font:700 10.5px/1 var(--mono);padding:4px 7px;border-radius:6px;letter-spacing:.04em}
+.wl.ok{color:#047857;background:#ecfdf5;border:1px solid #a7f3d0}
+.wl.ko{color:#b45309;background:#fffbeb;border:1px solid #fcd34d}
+
+/* Pied */
+.foot{display:flex;justify-content:space-between;align-items:center;margin:22px 0 0 40px;gap:20px}
+.legend{display:flex;gap:22px;flex-wrap:wrap;font-size:12px;color:var(--ink-2)}
+.legend span{display:inline-flex;align-items:center;gap:8px}
+.lg-line{width:30px;height:0;border-top:2.5px solid #4f6bff}
+.lg-dash{width:30px;height:0;border-top:2px dashed #f59e0b}
+.lg-ko{width:30px;height:0;border-top:2px dashed #d97706}
+.lg-key{width:16px;height:16px;border-radius:5px;border:1px solid #c7d2fe;box-shadow:0 0 0 3px #eef2ff}
+.pack{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--ink-2);border:1px solid var(--line);border-radius:12px;padding:9px 14px;background:#fff}
+.pack b{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--p3)}
+.sig{font:600 11px/1 var(--mono);color:var(--faint);letter-spacing:.06em}
+</style>
+</head>
+<body>
+<div id="board">
+  <div class="head">
+    <div>
+      <div class="eyebrow"><i></i>DSI · IT Operations · Process</div>
+      <h1>Traitement d'une <span>nouvelle demande SaaS</span></h1>
+      <div class="sub">De la demande initiale à l'ouverture globale du service : acteurs, étapes, livrables et points de contrôle.</div>
+    </div>
+    <div class="kpis">
+      <div class="kpi"><b>5</b><span>phases</span></div>
+      <div class="kpi"><b>13</b><span>étapes</span></div>
+      <div class="kpi"><b>5</b><span>acteurs</span></div>
+      <div class="kpi"><b>1</b><span>point de contrôle</span></div>
+    </div>
+  </div>
+
+  <div class="phases" id="phases"></div>
+  <div class="lanes" id="lanes"></div>
+
+  <div class="foot">
+    <div class="legend">
+      <span><i class="lg-line"></i>Enchaînement des étapes</span>
+      <span><i class="lg-dash"></i>Participation à l'atelier</span>
+      <span><i class="lg-ko"></i>Boucle de correction</span>
+      <span><i class="lg-key"></i>Livrable ou jalon clé</span>
+    </div>
+    <div class="pack"><b>Pack de transmission</b> Lien DAS · Documentation technique &amp; procédure · Utilisateurs à ajouter · Liste de test</div>
+    <div class="sig">ITO · v1.0</div>
+  </div>
+</div>
+
+<script>
+const ICONS = {
+  inbox:'<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5h13L22 12v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z"/>',
+  file:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>',
+  user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  users:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>',
+  layers:'<path d="m12 3 9 5-9 5-9-5 9-5z"/><path d="m3 13 9 5 9-5"/>',
+  edit:'<path d="M4 20h4L19 9l-4-4L4 16v4z"/>',
+  phone:'<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/>',
+  badge:'<circle cx="12" cy="8" r="5"/><path d="m8.5 12.5-1.5 8.5 5-3 5 3-1.5-8.5"/>',
+  send:'<path d="m22 2-7 20-4-9-9-4 20-7z"/><path d="M22 2 11 13"/>',
+  gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  flask:'<path d="M9 3h6M10 3v6L4.5 18.5A2 2 0 0 0 6.2 21.5h11.6a2 2 0 0 0 1.7-3L14 9V3"/><path d="M7 15h10"/>',
+  shield:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>',
+  rocket:'<path d="M4.5 16.5c-1.5 1.3-2 5-2 5s3.7-.5 5-2c.7-.8.7-2.1-.1-2.9a2.2 2.2 0 0 0-2.9-.1z"/><path d="M12 15l-3-3a22 22 0 0 1 2-3.9A12.9 12.9 0 0 1 22 2c0 2.7-.8 7.5-6 11a22.4 22.4 0 0 1-4 2z"/><path d="M9 12H4s.6-3 2-4c1.6-1.1 5 0 5 0M12 15v5s3-.6 4-2c1.1-1.6 0-5 0-5"/>',
+  building:'<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4M8 6h.01M16 6h.01M12 6h.01M12 10h.01M12 14h.01M16 10h.01M16 14h.01M8 10h.01M8 14h.01"/>',
+  compass:'<circle cx="12" cy="12" r="10"/><path d="m16.2 7.8-2.1 6.3-6.3 2.1 2.1-6.3z"/>',
+  server:'<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/><path d="M7 7h.01M7 17h.01"/>',
+  cloud:'<path d="M17.5 19H9a7 7 0 1 1 6.7-9h1.8a4.5 4.5 0 1 1 0 9z"/>'
+};
+const svgI = n => `<svg viewBox="0 0 24 24">${ICONS[n]}</svg>`;
+
+/* Couloirs (acteurs) */
+const LANES = [
+  {name:"Demandeur", who:"Métier / entité", c:"#64748b", i:"building"},
+  {name:"CDP ITO", who:"Chef de projet IT Ops", c:"#4f6bff", i:"compass"},
+  {name:"Architecture ITO", who:"Ressource : David", c:"#8b5cf6", i:"layers"},
+  {name:"Réalisation", who:"Norman · équipe Système", c:"#0ea5c6", i:"server"},
+  {name:"Utilisateurs SaaS", who:"Groupe de test", c:"#f59e0b", i:"cloud"}
+];
+
+/* Phases (colonnes de début / fin) */
+const PHASES = [
+  {n:"01", t:"Initialisation", d:"Demande & DAS", c:"var(--p1)", from:0, to:1},
+  {n:"02", t:"Cadrage architecture", d:"Archi & DAT", c:"var(--p2)", from:2, to:4},
+  {n:"03", t:"Préparation réalisation", d:"Ressources & transmission", c:"var(--p3)", from:5, to:7},
+  {n:"04", t:"Configuration & recette", d:"Live test", c:"var(--p4)", from:8, to:10},
+  {n:"05", t:"Mise en service", d:"Change & ouverture", c:"var(--p5)", from:11, to:12}
+];
+
+/* Étapes : couloir, colonne, phase */
+const STEPS = [
+  {id:1,  lane:0, col:0,  ph:0, i:"inbox",  t:"Nouvelle demande", p:"Réception et qualification du besoin exprimé.", tags:["Besoin"]},
+  {id:2,  lane:1, col:1,  ph:0, i:"file",   t:"Création du DAS", p:"Dossier d'architecture rattaché au code applicatif.", tags:["DAS","Code ITLiveMaps"], key:true},
+  {id:3,  lane:1, col:2,  ph:1, i:"phone",  t:"Demande de ressource Archi", p:"Contact de David pour affecter un architecte.", tags:["Ressource Archi"]},
+  {id:4,  lane:2, col:3,  ph:1, i:"users",  t:"Point architecture ITO", p:"Revue de la cible, des flux, de la sécurité et des prérequis.", tags:["Atelier"]},
+  {id:5,  lane:2, col:4,  ph:1, i:"edit",   t:"Mise à jour du DAT", p:"Dossier d'architecture technique complété et validé.", tags:["DAT"], key:true},
+  {id:6,  lane:1, col:5,  ph:2, i:"phone",  t:"Demande de ressource Réalisation", p:"Contact de Norman : besoin, utilisateurs cibles, équipe de test, doc SaaS.", tags:["Besoin exprimé","Doc SaaS"]},
+  {id:7,  lane:1, col:6,  ph:2, i:"badge",  t:"CDP ITO identifié", p:"Un interlocuteur unique pilote la suite de la demande.", tags:["Référent"]},
+  {id:8,  lane:3, col:7,  ph:2, i:"send",   t:"Transmission à l'équipe Système", p:"Remise du pack complet à l'équipe de réalisation.", tags:["Pack de transmission"], key:true},
+  {id:9,  lane:3, col:8,  ph:3, i:"gear",   t:"Configuration", p:"Paramétrage du service selon le DAT et la procédure SaaS.", tags:["Paramétrage"]},
+  {id:10, lane:4, col:9,  ph:3, i:"flask",  t:"Live test – groupe de test", p:"Atelier CDP ITO, configurateur Système et utilisateurs de test.", tags:["Recette","Atelier"], key:true},
+  {id:12, lane:1, col:11, ph:4, i:"shield", t:"Demande de change", p:"Passage en comité de changement et planification.", tags:["Change"]},
+  {id:13, lane:3, col:12, ph:4, i:"rocket", t:"Mise en service & ouverture globale", p:"Activation pour toute la liste des utilisateurs.", tags:["Go-live"], key:true}
+];
+const DECISION = {id:11, lane:1, col:10};
+const GHOSTS = [{lane:1, col:9}, {lane:3, col:9}];
+
+const css = getComputedStyle(document.documentElement);
+const COLW = parseFloat(css.getPropertyValue("--COLW")), GAP = parseFloat(css.getPropertyValue("--GAP"));
+const LANEH = parseFloat(css.getPropertyValue("--LANEH")), LABELW = parseFloat(css.getPropertyValue("--LABELW"));
+const colX = c => LABELW + c * (COLW + GAP);
+
+/* Phases */
+document.getElementById("phases").innerHTML = PHASES.map(p=>{
+  const left = p.from * (COLW + GAP), w = (p.to - p.from + 1) * (COLW + GAP) - GAP;
+  return `<div class="phase" style="--c:${p.c};left:${left}px;width:${w}px"><span class="n">${p.n}</span><span class="t">${p.t}</span><span class="d">${p.d}</span></div>`;
+}).join("");
+
+/* Couloirs */
+const lanesEl = document.getElementById("lanes");
+lanesEl.innerHTML = LANES.map(l=>`<div class="lane" style="--lc:${l.c}"><div class="lane-label"><span class="lane-ico">${svgI(l.i)}</span><span><div class="lane-name">${l.name}</div><div class="lane-who">${l.who}</div></span></div></div>`).join("")
+  + `<svg id="wires"><defs>
+      <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#4f6bff"/></marker>
+      <marker id="arO" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#d97706"/></marker>
+      <marker id="arG" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#10b981"/></marker>
+      <linearGradient id="gw" x1="0" x2="1"><stop offset="0" stop-color="#4f6bff"/><stop offset=".5" stop-color="#8b5cf6"/><stop offset="1" stop-color="#0ea5c6"/></linearGradient>
+    </defs></svg>`;
+
+const phaseColor = i => getComputedStyle(document.documentElement).getPropertyValue(["--p1","--p2","--p3","--p4","--p5"][i]).trim();
+const nodes = {};
+STEPS.forEach(s=>{
+  const el = document.createElement("div");
+  el.className = "step" + (s.key ? " key" : "");
+  el.style.setProperty("--c", phaseColor(s.ph));
+  el.style.left = colX(s.col) + "px";
+  el.innerHTML = `<div class="top"><span class="num">${String(s.id).padStart(2,"0")}</span><span class="ico">${svgI(s.i)}</span></div>
+    <h3>${s.t}</h3><p>${s.p}</p><div class="tags">${s.tags.map(t=>`<span class="tag">${t}</span>`).join("")}</div>`;
+  lanesEl.appendChild(el);
+  el.style.top = (s.lane * LANEH + (LANEH - el.offsetHeight) / 2) + "px";
+  nodes[s.id] = el;
+});
+const dec = document.createElement("div");
+dec.className = "decision";
+dec.style.left = colX(DECISION.col) + "px";
+dec.style.top = (DECISION.lane * LANEH + (LANEH - 132) / 2) + "px";
+dec.innerHTML = `<div class="dia"></div><div class="lbl"><small>11 · CONTRÔLE</small>Test<br>validé ?</div>`;
+lanesEl.appendChild(dec);
+nodes[11] = dec;
+
+GHOSTS.forEach(g=>{
+  const el = document.createElement("div");
+  el.className = "ghost";
+  el.style.left = colX(g.col) + "px";
+  el.style.top = (g.lane * LANEH + (LANEH - 46) / 2) + "px";
+  el.innerHTML = `${svgI("users")}Participe à l'atelier`;
+  lanesEl.appendChild(el);
+  g.el = el;
+});
+
+/* Connecteurs orthogonaux à angles arrondis */
+const wires = document.getElementById("wires");
+const box = el => ({l:el.offsetLeft, t:el.offsetTop, r:el.offsetLeft + el.offsetWidth, b:el.offsetTop + el.offsetHeight, cx:el.offsetLeft + el.offsetWidth/2, cy:el.offsetTop + el.offsetHeight/2});
+function rounded(pts, r=12){
+  let d = `M${pts[0][0]} ${pts[0][1]}`;
+  for(let i=1;i<pts.length-1;i++){
+    const [x0,y0]=pts[i-1],[x1,y1]=pts[i],[x2,y2]=pts[i+1];
+    const d1=Math.hypot(x1-x0,y1-y0), d2=Math.hypot(x2-x1,y2-y1), rr=Math.min(r,d1/2,d2/2);
+    const ax=x1-(x1-x0)/d1*rr, ay=y1-(y1-y0)/d1*rr, bx=x1+(x2-x1)/d2*rr, by=y1+(y2-y1)/d2*rr;
+    d += ` L${ax} ${ay} Q${x1} ${y1} ${bx} ${by}`;
+  }
+  const last = pts[pts.length-1];
+  return d + ` L${last[0]} ${last[1]}`;
+}
+function path(pts, {color="url(#gw)", marker="ar", dash="", w=2.5}={}){
+  // un dégradé horizontal ne s'applique pas aux segments verticaux purs : couleur pleine dans ce cas
+  const stroke = color;
+  wires.insertAdjacentHTML("beforeend",
+    `<path d="${rounded(pts)}" fill="none" stroke="${stroke}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${dash?`stroke-dasharray="${dash}"`:""} ${marker?`marker-end="url(#${marker})"`:""}/>`);
+}
+function link(a, b){
+  const A = box(nodes[a]), B = box(nodes[b]);
+  const x1 = A.r, y1 = A.cy, y2 = B.cy;
+  const x2 = (b === 11 ? B.cx - 70 : B.l - 3);
+  if(Math.abs(y1 - y2) < 2){ path([[x1,y1],[x2,y2]], {color:"#4f6bff"}); return; }
+  const mx = A.r + GAP / 2 + 0;
+  path([[x1,y1],[mx,y1],[mx,y2],[x2,y2]], {color:"#4f6bff"});
+}
+[[1,2],[2,3],[3,4],[4,5],[5,6],[6,7],[7,8],[8,9],[9,10],[10,11]].forEach(([a,b])=>link(a,b));
+
+// Décision : OUI → 12 (à droite), NON → retour à 9
+const D = box(dec), S12 = box(nodes[12]), S9 = box(nodes[9]);
+const dRight = D.cx + 68, dBottom = D.cy + 68;
+path([[dRight, D.cy],[S12.l - 3, S12.cy]], {color:"#10b981", marker:"arG"});
+const loopY = 2 * LANEH + LANEH / 2;
+path([[D.cx, dBottom],[D.cx, loopY],[S9.cx, loopY],[S9.cx, S9.t - 3]], {color:"#d97706", marker:"arO", dash:"7 6", w:2.2});
+link(12, 13);
+
+// Participation à l'atelier (pointillés verticaux vers l'étape 10)
+const S10 = box(nodes[10]);
+GHOSTS.forEach(g=>{
+  const G = box(g.el);
+  path([[G.cx, G.b],[G.cx, (g.lane === 1 ? box(GHOSTS[1].el).t - 4 : S10.t - 4)]], {color:"#f59e0b", marker:g.lane===3?"arO":"", dash:"5 6", w:2});
+});
+
+// Étiquettes OUI / NON
+const lab = (txt, cls, x, y) => lanesEl.insertAdjacentHTML("beforeend", `<span class="wl ${cls}" style="left:${x}px;top:${y}px">${txt}</span>`);
+lab("OUI", "ok", dRight + 4, D.cy - 26);
+lab("NON · corrections", "ko", S9.cx + 16, loopY - 26);
+
+lanesEl.style.height = (LANES.length * LANEH) + "px";
+</script>
+</body>
+</html>
