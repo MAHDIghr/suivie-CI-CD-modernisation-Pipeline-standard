@@ -1,181 +1,28 @@
-# Création d'un tableau de bord professionnel de suivi des projets IT Operations
+<img width="304" height="847" alt="image" src="https://github.com/user-attachments/assets/438e9af0-5370-4484-9116-6e413bd7d6e5" />
 
-## 1. Contexte et objectif
 
-Je suis chef de projet IT Operations (ITO) chez Lefebvre Dalloz, au sein de la DSI.
+genere moi une image d'un schéma horizontal trés beau et professionelle et trés avancé avec un designe trés jolie et professionelle et propre 
+afin d'illustrer bien le process et devlopper plus 
 
-Je pilote plusieurs projets d'infrastructure, de cybersécurité et des demandes provenant d'autres équipes.
+voici les etapes: 
+<img width="304" height="847" alt="image" src="https://github.com/user-attachments/assets/438e9af0-5370-4484-9116-6e413bd7d6e5" />
 
-Je souhaite créer un **rapport de suivi professionnel, moderne et interactif**, destiné principalement à mon tuteur.
+une nouvelle demande  -> creation du DAS avec Code ITLiveMaps  ensuite contacter David pour ressource Archi 
+ensuite point avec architecture ITO 
+par la suite mise a jour du DAT 
+ensuite contact Norman pour Ressource Réalisation  (fournir les infos pour les utilisateur souhaité les l'équipe de test (exprimer bien le besoin) et fournir la documentation de mise en place coté SaaS si disponible) 
+CDP ITO identifier 
+transmission de la demande vers l'équipe de realisation (équipe system)  avec toutes les infos (lien DAS, Documentation technique et procedure de mise en place, liste d'utilisateurs a ajouter + liste de test) 
 
-Ce rapport doit lui permettre de comprendre rapidement :
-- Les différents sujets que je pilote.
-- Leur état d'avancement.
-- Les travaux déjà réalisés.
-- Les prochaines étapes.
-- Les éventuels blocages et dépendances.
-- Les liens vers les outils de suivi Jira et ServiceNow (SNOW).
+ensuite une fois la configuration terminé 
+mise en place sur un groupe de test (idealement live test dans un attelier organisé entre CDP Ito, Configurateur coté System, utilisateurs de test coté SaaS)
 
-**L'objectif principal est la lisibilité : en moins de 30 secondes, mon tuteur doit pouvoir identifier les sujets en cours, les projets qui avancent normalement et ceux qui nécessitent une attention particulière.**
+ensuite une fois le test validé 
+demande de change et mise en service et ouverture globale pour toute la liste des utilisateurs
 
-Je ne veux pas d'une page surchargée d'informations.
 
-Je souhaite une interface avec deux niveaux de lecture :
-1. Une vue principale très synthétique.
-2. Une vue détaillée accessible en cliquant sur chaque projet.
 
----
 
-## 2. Technologies et livrable attendu
+j'ai besoin d'un schéma visuelle trés moderne 
 
-Créer une application web autonome utilisant :
-- HTML5
-- CSS3
-- JavaScript vanilla
-
-Le résultat doit être un fichier HTML unique, contenant le CSS et le JavaScript.
-
-Aucune installation, aucun serveur et aucune dépendance externe ne doivent être nécessaires.
-
-Je dois pouvoir ouvrir directement le fichier dans Microsoft Edge ou Google Chrome.
-
-Le code doit être propre, structuré, commenté et facilement maintenable.
-
-**Important : je veux un fichier HTML réellement fonctionnel et téléchargeable, pas simplement une maquette ou une description.**
-
----
-
-## 3. Design général
-
-Je souhaite une interface très professionnelle, inspirée des outils de pilotage de projets et des dashboards modernes.
-
-### Direction artistique
-
-- Design sobre, élégant et premium.
-- Fond gris très clair.
-- Cartes blanches.
-- Bleu foncé comme couleur principale.
-- Couleurs discrètes pour les différents statuts.
-- Typographie moderne et lisible.
-- Espacements généreux.
-- Bordures fines.
-- Coins légèrement arrondis.
-- Icônes simples et cohérentes.
-- Animations légères et fluides.
-
-Éviter :
-- Les couleurs trop vives.
-- Les éléments décoratifs inutiles.
-- Les gros blocs de texte.
-- Les tableaux Excel classiques.
-- Les interfaces surchargées.
-- Les cartes disposées sur plusieurs colonnes.
-
-Je souhaite un rendu digne d'un outil professionnel utilisé par une DSI.
-
----
-
-## 4. Organisation générale de la page
-
-Le tableau de bord doit comporter trois parties.
-
-### Partie A : En-tête
-
-Afficher :
-
-**Rapport de suivi des projets et demandes IT Operations**
-
-Sous-titre :
-Suivi des activités, avancement et points d'attention.
-
-Ajouter :
-- La date de dernière mise à jour.
-- Un bouton d'export PDF.
-- Un bouton permettant d'ajouter un sujet.
-- Un bouton d'export/import des données.
-
-### Partie B : Indicateurs de synthèse
-
-En haut de la page, afficher cinq indicateurs :
-
-1. Nombre total de sujets suivis.
-2. Nombre de sujets en cours.
-3. Nombre de sujets terminés.
-4. Nombre de sujets bloqués.
-5. Nombre de sujets à démarrer.
-
-Chaque indicateur doit être affiché dans une petite carte élégante.
-
-Les valeurs doivent être calculées automatiquement à partir des données.
-
-### Partie C : Liste des sujets
-
-Séparer les sujets en deux grandes catégories :
-
-**1. Projets ITO**
-
-Projets internes pilotés dans le cadre des activités IT Operations.
-
-**2. Demandes externes**
-
-Demandes provenant d'autres équipes, nécessitant une intervention ou une coordination ITO.
-
-Les deux catégories doivent utiliser exactement le même modèle visuel.
-
----
-
-# 5. Élément le plus important : affichage des projets
-
-Je veux que chaque sujet soit représenté par **un grand rectangle horizontal occupant toute la largeur disponible**.
-
-Il faut impérativement respecter :
-
-**UN PROJET = UNE LIGNE = UNE CARTE HORIZONTALE.**
-
-Ne jamais afficher deux projets côte à côte sur ordinateur.
-
-### Vue principale : carte fermée
-
-Par défaut, les cartes doivent être repliées.
-
-Chaque ligne doit afficher uniquement :
-
-**1. Titre du projet**
-
-Exemple : Mise en place d'un Bastion d'administration.
-
-**2. Petite description**
-
-Une phrase courte décrivant l'objectif du projet.
-
-**3. Statut**
-
-Un badge coloré :
-
-- Gris : À démarrer
-- Bleu : En cours
-- Vert : Terminé
-- Rouge : Bloqué
-- Orange : En attente
-
-**4. Barre de progression**
-
-Une barre horizontale affichant visuellement l'avancement du projet.
-
-Exemples :
-- 25 %
-- 50 %
-- 75 %
-- 100 %
-
-Le pourcentage doit être affiché à côté de la barre.
-
-**5. Prochaine étape**
-
-Afficher une phrase très courte indiquant la prochaine action importante.
-
-**6. Liens de suivi**
-
-Ajouter des boutons discrets permettant d'ouvrir :
-- Le ticket ou projet Jira.
-- La demande ServiceNow
+ensuite dans un process.md je souhiate un detaille pour chaque étape idéalement pret à etre copié et colé sur une page confluence avec une trés jolie façon propre et professionelle 
